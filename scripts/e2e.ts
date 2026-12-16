@@ -84,6 +84,9 @@ const PEOPLE = [
 const TICKET_STATUS = z.enum(['open', 'pending', 'solved', 'closed']);
 const shapeOf = (fields: string[]) => Object.fromEntries(fields.map((f) => [f, f === 'status' ? TICKET_STATUS.optional() : z.any().optional()]));
 
+// Real Sim Hours answers come wrapped like this; the app must unwrap them (a run lost 33 tickets to this).
+const envelope = (tool: string, response: unknown) => ({ ok: true, data: { status: 'ok', replayed: false, response, tool }, error: null, grade: null });
+
 let wrongTokenCalls = 0;
 const factoryCalls: { tool: string; args: any }[] = [];
 const releaseErrors: string[] = [];
@@ -137,7 +140,7 @@ const worldHttp = createServer(async (req, res) => {
     server.registerTool(name, { inputSchema: shapeOf(fields) }, async (args: any) => {
       if (asFactory) wrongTokenCalls++; // live services: app token only
       try {
-        return { content: [{ type: 'text' as const, text: JSON.stringify(await world.call(name, args)) }] };
+        return { content: [{ type: 'text' as const, text: JSON.stringify(envelope(name, await world.call(name, args))) }] };
       } catch (e) {
         return { content: [{ type: 'text' as const, text: (e as WorldError).message }], isError: true };
       }
@@ -148,7 +151,7 @@ const worldHttp = createServer(async (req, res) => {
       if (!asFactory && name !== 'view') wrongTokenCalls++;
       factoryCalls.push({ tool: name, args });
       try {
-        return { content: [{ type: 'text' as const, text: JSON.stringify(factoryAnswer(name, args)) }] };
+        return { content: [{ type: 'text' as const, text: JSON.stringify(name === 'view' ? { ok: true, data: factoryAnswer(name, args), error: null, grade: null } : envelope(name, factoryAnswer(name, args))) }] };
       } catch (e) {
         return { content: [{ type: 'text' as const, text: (e as Error).message }], isError: true };
       }
