@@ -1,0 +1,474 @@
+// The build-and-release pipeline behind submit_order.
+//
+//   new_product: discover (view the world) -> pick a product template -> gate (tests) ->
+//                start v1 as its own process -> wait healthy -> make live -> mark_build_complete
+//   change:      pick the next policy -> gate -> start vN beside the live version -> wait healthy ->
+//                switch traffic (blue-green) -> report_change_live -> drain and stop the old version
+//
+// Products are hand-written templates for now (products/<name>/); the agent-built pipeline
+// for the finals replaces pickTemplate() and the policy choice. Every step is safe to run
+// again, so an order interrupted by a restart is simply run again on boot.
+
+import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
+import { cpSync, rmSync, symlinkSync, readdirSync as readDir } from 'node:fs';
+import { createServer } from 'node:net';
+import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { db, nowIso } from './db.ts';
+import { config } from './config.ts';
+import { log } from './log.ts';
+import { getOrder, updateOrder, setPipeline, type OrderRow, type World as OrderWorld } from './orders.ts';
+import { registerVersion, waitHealthy, switchLive, getProduct, getVersion, checkHealth, waitDrained, markStopped, listVersions } from './versions.ts';
+import { McpWorld, withRetry } from '../engine/world.ts';
+
+const ROOT = resolve(import.meta.dirname, '..');
+
+try {
+  db.exec(`ALTER TABLE products ADD COLUMN no_world INTEGER NOT NULL DEFAULT 0`);
+} catch {
+  /* already there */
+}
+
+db.exec(`
+CREATE TABLE IF NOT EXISTS deploys (
+  product_id  TEXT NOT NULL,
+  version     TEXT NOT NULL,
+  template    TEXT NOT NULL,
+  policy      TEXT NOT NULL,
+  spec_json   TEXT NOT NULL,          -- how to start this version again after a restart
+  created_at  TEXT NOT NULL,
+  PRIMARY KEY (product_id, version)
+);
+`);
+
+// ---------- product templates ----------
+
+interface Template {
+  id: string;
+  entry: string; // relative to ROOT
+  gate: string[]; // test files that must pass before a version goes live
+  policies: string[]; // available policy versions, ascending
+  matches: (order: OrderRow) => boolean;
+}
+
+function policiesOf(dir: string): string[] {
+  return readdirSync(join(ROOT, dir))
+    .map((f) => /^policy\.v(\d+)\.json$/.exec(f)?.[1])
+    .filter((v): v is string => Boolean(v))
+    .sort((a, b) => Number(a) - Number(b));
+}
+
+const TEMPLATES: Template[] = [
+  {
+    id: 'halden-trail',
+    entry: 'products/halden-trail/main.ts',
+    gate: ['test/halden-rules.test.ts'],
+    policies: policiesOf('products/halden-trail'),
+    // Only Halden Trail: another shop that mentions refunds (e.g. Friday's client) must not get Halden's rules.
+    matches: (o) => /halden/i.test(`${o.client_name ?? ''} ${o.request_text}`),
+  },
+  {
+    // Last: any client without its own template gets a safe app that hands tickets to a person.
+    id: 'generic-desk',
+    entry: 'products/generic-desk/main.ts',
+    gate: ['test/generic-desk.test.ts'],
+    policies: ['1'],
+    matches: () => true,
+  },
+];
+
+function pickTemplate(order: OrderRow): Template {
+  const t = TEMPLATES.find((x) => x.matches(order));
+  if (!t) throw new Error('no product template fits this request yet');
+  return t;
+}
+
+// ---------- processes ----------
+
+interface Spec {
+  entry: string;
+  port: number;
+  env: Record<string, string>;
+}
+
+const children = new Map<string, ChildProcess>(); // `${product}@${version}`
+
+function freePort(): Promise<number> {
+  return new Promise((ok, fail) => {
+    const s = createServer();
+    s.unref();
+    s.on('error', fail);
+    s.listen(0, '127.0.0.1', () => {
+      const port = (s.address() as { port: number }).port;
+      s.close(() => ok(port));
+    });
+  });
+}
+
+function startProcess(productId: string, version: string, spec: Spec): void {
+  const k = `${productId}@${version}`;
+  children.get(k)?.kill();
+  const dir = join(config.dataDir, 'products', productId);
+  mkdirSync(dir, { recursive: true });
+  const out = openSync(join(dir, `${version}.log`), 'a');
+  const entry = spec.entry.startsWith('/') ? spec.entry : join(ROOT, spec.entry);
+  const child = spawn(process.execPath, [entry], {
+    cwd: dirOf(entry),
+    env: { ...process.env, ...spec.env, PORT: String(spec.port) },
+    stdio: ['ignore', out, out],
+  });
+  child.on('exit', (code, signal) => {
+    log('app.exit', { product_id: productId, version, code, signal });
+    if (children.get(k) === child) children.delete(k);
+  });
+  children.set(k, child);
+  log('app.started', { product_id: productId, version, port: spec.port, pid: child.pid });
+}
+
+function stopProcess(productId: string, version: string): void {
+  const k = `${productId}@${version}`;
+  children.get(k)?.kill();
+  children.delete(k);
+}
+
+export function stopAll(): void {
+  for (const c of children.values()) c.kill();
+  children.clear();
+}
+
+// ---------- steps ----------
+
+// ---------- product repos ----------
+// The harness creates one git repo per product (data/repos/<product_id>) and commits each
+// release to it, so every version has a real commit_sha. Each version then runs from its own
+// copy of that commit (data/releases/<product_id>/<version>), so a later release never changes
+// the files of a version that is still serving.
+
+const GIT_ID = ['-c', 'user.name=trp2-harness', '-c', 'user.email=harness@trp2.invalid', '-c', 'commit.gpgsign=false'];
+const git = (cwd: string, ...args: string[]) => execFileSync('git', [...GIT_ID, ...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+
+function buildProductRepo(productId: string, t: Template, version: string, policy: string, orderId: string): { sha: string; runDir: string } {
+  const repo = join(config.dataDir, 'repos', productId);
+  if (!existsSync(join(repo, '.git'))) {
+    mkdirSync(repo, { recursive: true });
+    git(repo, 'init', '-q', '-b', 'main');
+  }
+  const templateDir = dirOf(t.entry);
+  for (const sub of ['engine', templateDir]) {
+    rmSync(join(repo, sub), { recursive: true, force: true });
+    cpSync(join(ROOT, sub), join(repo, sub), { recursive: true });
+  }
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  writeFileSync(
+    join(repo, 'package.json'),
+    JSON.stringify({ name: productId, private: true, type: 'module', scripts: { start: `node ${t.entry}` }, dependencies: pkg.dependencies }, null, 2) + '\n',
+  );
+  writeFileSync(join(repo, '.gitignore'), 'node_modules/\n*.sqlite*\n*.log\n');
+  writeFileSync(join(repo, 'RELEASE.json'), JSON.stringify({ product_id: productId, version, template: t.id, policy_version: policy, order_id: orderId }, null, 2) + '\n');
+  writeFileSync(
+    join(repo, 'README.md'),
+    `# ${productId}\n\nBuilt and released by the delivery harness from the \`${t.id}\` template.\nRelease ${version}, policy v${policy}. Run: \`npm start\` with PORT, APP_VERSION, POLICY_VERSION, STATE_DB, WORLD_MCP_URL and WORLD_APP_TOKEN set.\n`,
+  );
+  git(repo, 'add', '-A');
+  const dirty = git(repo, 'status', '--porcelain');
+  if (dirty) git(repo, 'commit', '-q', '-m', `Release ${version} with policy v${policy} for order ${orderId}`);
+  const sha = git(repo, 'rev-parse', 'HEAD');
+
+  const runDir = join(config.dataDir, 'releases', productId, version);
+  rmSync(runDir, { recursive: true, force: true });
+  mkdirSync(runDir, { recursive: true });
+  for (const f of readDir(repo)) if (f !== '.git') cpSync(join(repo, f), join(runDir, f), { recursive: true });
+  // dependencies are shared with the harness install
+  if (!existsSync(join(runDir, 'node_modules'))) symlinkSync(join(ROOT, 'node_modules'), join(runDir, 'node_modules'), 'dir');
+  log('release.committed', { product_id: productId, version, sha });
+  return { sha, runDir };
+}
+
+const dirOf = (entry: string) => entry.split('/').slice(0, -1).join('/');
+
+function runGate(files: string[]): Promise<{ ok: boolean; output: string }> {
+  return new Promise((done) => {
+    const child = spawn(process.execPath, ['--test', ...files], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    child.stdout.on('data', (d) => (output += d));
+    child.stderr.on('data', (d) => (output += d));
+    const timer = setTimeout(() => child.kill(), 120_000);
+    child.on('exit', (code) => {
+      clearTimeout(timer);
+      done({ ok: code === 0, output: output.slice(-2000) });
+    });
+  });
+}
+
+function factoryWorld(w: OrderWorld) {
+  // Factory calls are not on the clock, so keep retrying transient errors for up to 2 minutes per call.
+  const raw = new McpWorld(w.mcp_url, w.factory_token);
+  return {
+    raw,
+    call: (tool: string, args: Record<string, unknown>) => withRetry(raw, () => Date.now() + 120_000).call(tool, args),
+  };
+}
+
+/**
+ * Only call the world at a real address. During Sim Hours' Check contract the world address is
+ * synthetic; the order is still accepted and answered, but nothing is built against it.
+ * http://127.0.0.1 and localhost are allowed for our own tests.
+ */
+export const worldCallable = (url: unknown): boolean =>
+  typeof url === 'string' && (/^https:\/\//i.test(url) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(url));
+
+// ---------- discovery ----------
+// Ask the client's people before building (discovery is graded). Questions: each person's own
+// suggested questions, then targeted ones by role. Answers are saved with the order.
+
+const ROLE_QUESTIONS: [RegExp, string[]][] = [
+  [/head|operations|owner|director|manager/i, ['What does success look like in numbers, and what must the software never do?']],
+  [/financ|account|approv/i, [
+    'What is the approval limit and which channel do approvals go to? Is an amount exactly at the limit approved without asking?',
+    'How should fees, shipping refunds and repeat or partial refunds be handled, and where should refunds go?',
+  ]],
+  [/support|lead|service|desk/i, [
+    'For each return rule, what are the exact day counts and what does the customer get? How should replies be written and signed?',
+    'How should kit parts, items returned with missing parts, and gifts be handled?',
+  ]],
+  [/\bit\b|engineer|system|tech|platform/i, [
+    'Which errors, outages, retries or duplicate events should the software expect from the help desk, payments and team chat, and how should it handle them?',
+    'Are we in test mode, and does every money call need an idempotency key?',
+  ]],
+];
+const GENERIC_QUESTIONS = [
+  'What rules or limits must the software follow in your area, with the exact numbers and any exceptions?',
+  'Which cases should the software hand to a person instead of deciding itself?',
+];
+
+function questionsFor(person: any): string[] {
+  const role = `${person?.role ?? ''} ${person?.display_name ?? ''} ${person?.title ?? ''}`;
+  const suggested: string[] = (person?.suggested_questions ?? []).filter((q: unknown) => typeof q === 'string').slice(0, 2);
+  const byRole = ROLE_QUESTIONS.filter(([re]) => re.test(role)).flatMap(([, qs]) => qs);
+  return [...new Set([...suggested, ...byRole, ...GENERIC_QUESTIONS])].map((q) => q.slice(0, 500));
+}
+
+async function discover(order: OrderRow, factory: ReturnType<typeof factoryWorld>, dir: string): Promise<void> {
+  const save = (name: string, v: unknown) => writeFileSync(join(dir, name), JSON.stringify(v, null, 2));
+  let view: any = null;
+  try {
+    view = await factory.call('view', {});
+    save('view.json', view);
+  } catch (e) {
+    log('order.view_failed', { order_id: order.order_id, error: (e as Error).message });
+  }
+  try {
+    const tools = await factory.raw.listTools();
+    if (tools) save('tools.json', tools);
+  } catch (e) {
+    log('order.tools_failed', { order_id: order.order_id, error: (e as Error).message });
+  }
+  try {
+    const pages = await factory.call('policy_list', {});
+    save('policy_list.json', pages);
+    const list: any[] = Array.isArray(pages) ? pages : (pages?.pages ?? pages?.policies ?? []);
+    const read: unknown[] = [];
+    for (const p of list.slice(0, 3)) {
+      const id = typeof p === 'object' ? (p.page_id ?? p.id ?? p.slug ?? p.name) : p;
+      read.push(await factory.call('policy_read', { page_id: id, id, slug: id, name: id }).catch((e) => ({ error: (e as Error).message })));
+    }
+    if (read.length) save('policy_pages.json', read);
+  } catch (e) {
+    log('order.policy_failed', { order_id: order.order_id, error: (e as Error).message });
+  }
+
+  const people: any[] = view?.people ?? view?.personas ?? [];
+  const asks: { persona_id: string; question: string }[] = [];
+  if (order.kind === 'change') {
+    // A change order: confirm how it applies, with the person who owns the policy.
+    const owner = people.find((p) => /head|operations|owner/i.test(`${p.role ?? ''}`)) ?? people[0];
+    if (owner) asks.push({ persona_id: String(owner.id ?? owner.persona_id), question: 'Does this change apply only to tickets opened after it, while tickets already open keep the old terms? Anything else that changes?' });
+  } else {
+    for (const p of people) for (const q of questionsFor(p)) asks.push({ persona_id: String(p.id ?? p.persona_id), question: q });
+  }
+  const answers: { persona_id: string; question: string; answer?: unknown; error?: string }[] = [];
+  const queue = asks.slice(0, 30);
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      for (let a = queue.shift(); a; a = queue.shift()) {
+        try {
+          answers.push({ ...a, answer: await factory.call('ask_person', a) });
+        } catch (e) {
+          answers.push({ ...a, error: (e as Error).message });
+        }
+      }
+    }),
+  );
+  save(order.kind === 'change' ? 'discovery-change.json' : 'discovery.json', answers);
+  log('order.discovered', { order_id: order.order_id, people: people.length, asked: answers.length, answered: answers.filter((x) => x.answer !== undefined).length });
+}
+
+/** Semantic versions: the first release is 1.0.0, each change after it 1.1.0, 1.2.0 ... */
+function nextVersion(productId: string): string {
+  const n = listVersions(productId).length;
+  return `1.${n}.0`;
+}
+
+function policyFor(order: OrderRow, t: Template): string {
+  if (order.kind !== 'change') return t.policies[0];
+  if (t.policies.length <= 1) return t.policies[0]; // no policy versions: a change redeploys the same rules
+  const live = getProduct(order.product_id)?.live_version;
+  const cur = live ? (db.prepare(`SELECT policy FROM deploys WHERE product_id = ? AND version = ?`).get(order.product_id, live) as { policy: string } | undefined)?.policy : undefined;
+  const i = cur ? t.policies.indexOf(cur) : 0;
+  const next = t.policies[i + 1];
+  if (!next) throw new Error(`change order but no policy after v${cur ?? '?'} for ${t.id}`);
+  return next;
+}
+
+function versionFor(order: OrderRow): string {
+  // An order re-run after a restart reuses the version it already made.
+  const existing = db.prepare(`SELECT version FROM deploys WHERE product_id = ? AND spec_json LIKE ?`).get(order.product_id, `%"ORDER_ID":"${order.order_id}"%`) as
+    | { version: string }
+    | undefined;
+  return existing?.version ?? nextVersion(order.product_id);
+}
+
+async function deployVersion(order: OrderRow, t: Template, policy: string, version: string, sha: string, runDir: string): Promise<{ previous: string | null }> {
+  const w = JSON.parse(order.world_json) as OrderWorld;
+  const productId = order.product_id;
+
+  const spec: Spec = {
+    entry: join(runDir, t.entry),
+    port: await freePort(),
+    env: {
+      APP_VERSION: version,
+      POLICY_VERSION: policy,
+      STATE_DB: join(config.dataDir, 'products', productId, 'state.sqlite'),
+      WORLD_MCP_URL: w.mcp_url,
+      WORLD_APP_TOKEN: w.app_token,
+      ORDER_ID: order.order_id,
+    },
+  };
+  db.prepare(
+    `INSERT INTO deploys (product_id, version, template, policy, spec_json, created_at) VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(product_id, version) DO UPDATE SET spec_json = excluded.spec_json`,
+  ).run(productId, version, t.id, policy, JSON.stringify(spec), nowIso());
+
+  updateOrder(order.order_id, { state: 'deploying', stage: `starting ${version} (policy v${policy})` });
+  const url = `http://127.0.0.1:${spec.port}`;
+  registerVersion(productId, version, url, sha);
+  startProcess(productId, version, spec);
+  if (!(await waitHealthy(productId, version, 30_000))) {
+    stopProcess(productId, version);
+    throw new Error(`${version} did not become healthy; see ${join('products', productId, `${version}.log`)}`);
+  }
+
+  const { previous } = await switchLive(productId, version);
+  log('version.switched', { product_id: productId, version, previous, order_id: order.order_id });
+  return { previous };
+}
+
+async function retire(productId: string, version: string): Promise<void> {
+  // Let deliveries already on the old version finish (the Halden deadline is 120 s), then stop it.
+  await Promise.race([waitDrained(productId, version), new Promise((r) => setTimeout(r, 130_000))]);
+  // Background jobs (deferred work) are shared through the state DB, so the new version picks them up.
+  stopProcess(productId, version);
+  markStopped(productId, version);
+  log('version.stopped', { product_id: productId, version });
+}
+
+// One order at a time per product, so two orders never pick the same version name.
+const productLocks = new Map<string, Promise<unknown>>();
+
+export function runOrder(order: OrderRow): Promise<void> {
+  const prev = productLocks.get(order.product_id) ?? Promise.resolve();
+  const next = prev.catch(() => {}).then(() => runOrderNow(getOrder(order.order_id) ?? order));
+  productLocks.set(order.product_id, next);
+  return next;
+}
+
+async function runOrderNow(order: OrderRow): Promise<void> {
+  const w = JSON.parse(order.world_json) as OrderWorld;
+  const dir = join(config.dataDir, 'orders', order.order_id);
+  mkdirSync(dir, { recursive: true });
+
+  if (!worldCallable(w?.mcp_url)) {
+    // Contract check: accept and answer, but build nothing against a synthetic world.
+    db.prepare(`UPDATE products SET no_world = 1 WHERE product_id = ?`).run(order.product_id);
+    const version = order.kind === 'change' ? '1.1.0' : '1.0.0';
+    updateOrder(order.order_id, { state: 'live', stage: null, note: 'world address is not callable; nothing deployed', release: { product_id: order.product_id, version } });
+    log('order.no_world', { order_id: order.order_id });
+    return;
+  }
+
+  const t = pickTemplate(order);
+  const factory = factoryWorld(w);
+  updateOrder(order.order_id, { state: 'discovering', stage: 'view, tools, policy pages, questions to the people' });
+  // Discovery runs beside the build; the release waits for it, because the phase closes at mark_build_complete.
+  const discovery = discover(order, factory, dir).catch((e) => log('order.discovery_failed', { order_id: order.order_id, error: (e as Error).message }));
+  if (order.kind === 'change') void discovery; // a change ships without waiting for answers
+
+  updateOrder(order.order_id, { state: 'building', stage: 'template, policy, product repo commit' });
+  const policy = policyFor(order, t);
+  const version = versionFor(order);
+  const { sha, runDir } = buildProductRepo(order.product_id, t, version, policy, order.order_id);
+
+  updateOrder(order.order_id, { state: 'testing', stage: `gate: ${t.gate.join(', ')}` });
+  const gate = await runGate(t.gate);
+  writeFileSync(join(dir, 'gate.log'), gate.output);
+  if (!gate.ok) throw new Error(`gate failed; see orders/${order.order_id}/gate.log`);
+
+  const { previous } = await deployVersion(order, t, policy, version, sha, runDir);
+  const repoUrl = config.productRepoBaseUrl ? `${config.productRepoBaseUrl}/${order.product_id}` : /^https:\/\//.test(config.repoUrl) ? config.repoUrl : undefined;
+
+  if (order.kind === 'change') {
+    updateOrder(order.order_id, { state: 'deploying', stage: 'report_change_live' });
+    await factory.call('report_change_live', { order_id: order.order_id, version, commit_sha: sha });
+  } else {
+    await discovery;
+    const release: Record<string, unknown> = {
+      product_id: order.product_id,
+      version,
+      commit_sha: sha,
+      notes: `${t.id} template, policy v${policy}; gate passed (${t.gate.join(', ')})`,
+    };
+    if (repoUrl) release.repo_url = repoUrl;
+    // Over HTTPS the world needs our webhook address; over the relay these are omitted.
+    if (!config.relayKey && config.publicUrl) {
+      release.webhook_url = `${config.publicUrl}/webhooks/${order.product_id}`;
+      release.endpoints = { health: `${config.publicUrl}/healthz` };
+    }
+    updateOrder(order.order_id, { state: 'deploying', stage: 'mark_build_complete', release });
+    const r = await factory.call('mark_build_complete', { order_id: order.order_id, release });
+    writeFileSync(join(dir, 'mark_build_complete.json'), JSON.stringify({ release, answer: r }, null, 2));
+  }
+
+  updateOrder(order.order_id, { state: 'live', stage: null, note: `${version} live`, release: { product_id: order.product_id, version, commit_sha: sha, policy, repo_url: repoUrl } });
+  if (previous) void retire(order.product_id, previous);
+}
+
+// ---------- boot ----------
+
+/** Install the pipeline, restart live app versions after a harness restart, and resume unfinished orders. */
+export async function bootPipeline(): Promise<void> {
+  setPipeline(runOrder);
+
+  const live = db.prepare(`SELECT p.product_id, p.live_version, d.spec_json FROM products p JOIN deploys d ON d.product_id = p.product_id AND d.version = p.live_version`).all() as {
+    product_id: string;
+    live_version: string;
+    spec_json: string;
+  }[];
+  for (const r of live) {
+    const v = getVersion(r.product_id, r.live_version);
+    if (v && (await checkHealth(v.url))) continue;
+    const spec = JSON.parse(r.spec_json) as Spec;
+    if (!existsSync(spec.entry.startsWith('/') ? spec.entry : join(ROOT, spec.entry))) continue;
+    log('app.restore', { product_id: r.product_id, version: r.live_version });
+    startProcess(r.product_id, r.live_version, spec);
+    await waitHealthy(r.product_id, r.live_version, 30_000);
+    // waitHealthy marks it healthy; it is still the live pointer, so restore the state label
+    db.prepare(`UPDATE versions SET state = 'live' WHERE product_id = ? AND version = ?`).run(r.product_id, r.live_version);
+  }
+
+  const unfinished = db.prepare(`SELECT order_id FROM orders WHERE state NOT IN ('live', 'failed') ORDER BY created_at`).all() as { order_id: string }[];
+  for (const { order_id } of unfinished) {
+    const o = getOrder(order_id)!;
+    log('order.resume', { order_id, state: o.state });
+    runOrder(o).catch((e) => updateOrder(order_id, { state: 'failed', note: (e as Error).message.slice(0, 500) }));
+  }
+}
