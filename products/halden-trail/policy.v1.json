@@ -1,0 +1,16 @@
+{
+  "version": "1",
+  "source": "Halden Trail returns policy version 1 (Week 2 brief, rules R1-R12)",
+  "full_refund_days": 30,
+  "full_refund_windows": [],
+  "late_window_end_day": 60,
+  "defect_cover_days": 365,
+  "label_fee_cents": 800,
+  "incomplete_deduction_pct": 15,
+  "late_credit_bonus_pct": 0,
+  "approval_limit_cents": 25000,
+  "approval_channel": "refund-approvals",
+  "max_returns_in_lookback": 3,
+  "returns_lookback_days": 90,
+  "signature": "Halden Trail Support"
+}

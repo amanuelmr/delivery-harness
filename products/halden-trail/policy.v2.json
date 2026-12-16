@@ -1,0 +1,18 @@
+{
+  "version": "2",
+  "source": "Holiday change order from Rosa Mendes: 45-day window for deliveries Nov 15 - Dec 31, 10% late-credit bonus after the label fee, approval limit $150",
+  "full_refund_days": 30,
+  "full_refund_windows": [
+    { "delivered_from": "2026-11-15", "delivered_to": "2026-12-31", "days": 45 }
+  ],
+  "late_window_end_day": 60,
+  "defect_cover_days": 365,
+  "label_fee_cents": 800,
+  "incomplete_deduction_pct": 15,
+  "late_credit_bonus_pct": 10,
+  "approval_limit_cents": 15000,
+  "approval_channel": "refund-approvals",
+  "max_returns_in_lookback": 3,
+  "returns_lookback_days": 90,
+  "signature": "Halden Trail Support"
+}
