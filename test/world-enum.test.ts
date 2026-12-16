@@ -16,3 +16,27 @@ test('values already allowed, unknown words and no list pass through', () => {
   assert.equal(fitEnum('with_person', undefined), 'with_person');
   assert.equal(fitEnum('with_person', ['with_person', 'pending']), 'with_person');
 });
+
+import { unwrap, WorldError } from '../engine/world.ts';
+
+const env = (status: string, response: unknown) => ({ ok: true, data: { status, replayed: false, response, tool: 't' }, error: null, grade: null });
+
+test('envelope ok returns the response', () => {
+  assert.deepEqual(unwrap('t', env('ok', { a: 1 })), { a: 1 });
+});
+
+test('envelope unavailable (injected 503) throws a retryable error', () => {
+  assert.throws(() => unwrap('helpdesk_reply', env('unavailable', { error: 'service_unavailable', status: 503 })), (e: unknown) => e instanceof WorldError && e.retryable);
+});
+
+test('a 5xx error body throws even without the unavailable status', () => {
+  assert.throws(() => unwrap('t', env('ok', { error: 'service_unavailable', status: 503 })), (e: unknown) => e instanceof WorldError && e.retryable);
+});
+
+test('business errors such as out_of_stock are returned for the app to read', () => {
+  assert.deepEqual(unwrap('payments_replacement', env('error', { error: 'out_of_stock', sku: 'x' })), { error: 'out_of_stock', sku: 'x' });
+});
+
+test('ok false is a non-retryable error unless it says unavailable', () => {
+  assert.throws(() => unwrap('t', { ok: false, data: null, error: { code: 'invalid_args' }, grade: null }), (e: unknown) => e instanceof WorldError && !e.retryable);
+});

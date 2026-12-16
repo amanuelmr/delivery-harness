@@ -52,7 +52,17 @@ export function unwrap(tool: string, body: any): any {
     throw new WorldError(tool, msg, isTransient(msg));
   }
   const d = body.data;
-  if (d && typeof d === 'object' && !Array.isArray(d) && 'response' in d && ('tool' in d || 'replayed' in d)) return d.response;
+  if (d && typeof d === 'object' && !Array.isArray(d) && 'response' in d && ('tool' in d || 'replayed' in d)) {
+    // An injected outage comes back as ok:true with data.status "unavailable" and an error body
+    // ({error: "service_unavailable", status: 503}). It did not happen: retry with the same key.
+    // Business errors (data.status "error", e.g. out_of_stock) are returned for the app to read.
+    const r = d.response;
+    const code = r && typeof r === 'object' ? Number((r as any).status) : NaN;
+    if (d.status === 'unavailable' || (r && typeof r === 'object' && typeof (r as any).error === 'string' && code >= 500)) {
+      throw new WorldError(tool, `${JSON.stringify(r ?? d.status)} (unavailable)`, true);
+    }
+    return r;
+  }
   return d;
 }
 

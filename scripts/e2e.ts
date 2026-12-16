@@ -87,6 +87,8 @@ const shapeOf = (fields: string[]) => Object.fromEntries(fields.map((f) => [f, f
 // Real Sim Hours answers come wrapped like this; the app must unwrap them (a run lost 33 tickets to this).
 const envelope = (tool: string, response: unknown) => ({ ok: true, data: { status: 'ok', replayed: false, response, tool }, error: null, grade: null });
 
+const outage: { ticket?: string; left: Set<string> } = { left: new Set(['helpdesk_get_ticket', 'helpdesk_reply']) };
+
 let wrongTokenCalls = 0;
 const factoryCalls: { tool: string; args: any }[] = [];
 const releaseErrors: string[] = [];
@@ -139,6 +141,12 @@ const worldHttp = createServer(async (req, res) => {
   for (const [name, fields] of Object.entries(SERVICES)) {
     server.registerTool(name, { inputSchema: shapeOf(fields) }, async (args: any) => {
       if (asFactory) wrongTokenCalls++; // live services: app token only
+      // Real Sim Hours outage: ok:true, data.status "unavailable", nothing done. Once per tool, on the first ticket that meets it.
+      if ((name === 'helpdesk_get_ticket' || name === 'helpdesk_reply') && !asFactory && outage.left.has(name) && (!outage.ticket || outage.ticket === args.ticket_id)) {
+        outage.ticket ??= String(args.ticket_id);
+        outage.left.delete(name);
+        return { content: [{ type: 'text' as const, text: JSON.stringify({ ok: true, data: { status: 'unavailable', replayed: false, response: { error: 'service_unavailable', status: 503 }, tool: name }, error: null, grade: null }) }] };
+      }
       try {
         return { content: [{ type: 'text' as const, text: JSON.stringify(envelope(name, await world.call(name, args))) }] };
       } catch (e) {
@@ -439,6 +447,11 @@ async function main() {
     const old = await dl('d-1', {});
     check('after a restart, an old request_id still returns its first answer', old.data?.served_by_version === '1.0.0' && old.data?.status === 'handled', old.data);
     check('E1 still refunded exactly once', world.totalRefunded('HT-1001') === 172, world.refunds.filter((r) => r.order_id === 'HT-1001'));
+    check(
+      'a real-envelope 503 on ticket read and reply is retried: the ticket still gets exactly one reply',
+      outage.left.size === 0 && Boolean(outage.ticket) && world.replies.filter((r) => r.ticket_id === outage.ticket).length === 1,
+      { outage, replies: world.replies.filter((r) => r.ticket_id === outage.ticket) },
+    );
     const statuses = world.calls.filter((c) => /set(_ticket)?_status/.test(c.tool)).map((c) => String(c.args.status));
     check(
       'every ticket status sent is on the world list',
