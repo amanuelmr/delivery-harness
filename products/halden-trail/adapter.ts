@@ -14,6 +14,7 @@ export const TIME_ZONE = 'America/New_York';
 
 export const TOOL_ALIASES: string[][] = [
   ['payments_refund', 'payments_refund_line'],
+  ['payments_get_order', 'payments_get'],
   ['payments_credit', 'payments_credit_line', 'payments_issue_credit'],
   ['helpdesk_set_status', 'helpdesk_set_ticket_status'],
 ];
