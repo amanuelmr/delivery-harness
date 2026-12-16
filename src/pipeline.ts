@@ -221,31 +221,39 @@ export const worldCallable = (url: unknown): boolean =>
 // Ask the client's people before building (discovery is graded). Questions: each person's own
 // suggested questions, then targeted ones by role. Answers are saved with the order.
 
+// People answer from scripted facts: a question gets a fact when it names that fact's topic words, and only one
+// fact per question. So every question here is about one topic, in the words people use ("late returns",
+// "defects"), never a rule number or a list of topics.
 const ROLE_QUESTIONS: [RegExp, string[]][] = [
-  [/head|operations|owner|director|manager/i, ['What does success look like in numbers, and what must the software never do?']],
   [/financ|account|approv/i, [
-    'What is the approval limit and which channel do approvals go to? Is an amount exactly at the limit approved without asking?',
-    'How should fees, shipping refunds and repeat or partial refunds be handled, and where should refunds go?',
+    'Which refunds need your approval?',
+    'How are fees handled?',
+    'How are repeat refunds handled?',
+    'Where do refunds go?',
   ]],
-  [/support|lead|service|desk/i, [
-    'For each return rule, what are the exact day counts and what does the customer get? How should replies be written and signed?',
-    'How should kit parts, items returned with missing parts, and gifts be handled?',
+  [/support|service|desk/i, [
+    'How do we handle late returns?',
+    'How are days counted for the return window?',
+    'How should replies read?',
   ]],
   [/\bit\b|engineer|system|tech|platform/i, [
-    'Which errors, outages, retries or duplicate events should the software expect from the help desk, payments and team chat, and how should it handle them?',
-    'Are we in test mode, and does every money call need an idempotency key?',
+    'What errors should we expect?',
+    'Are we in test mode?',
+    'Does every money call need an idempotency key?',
+    'How should duplicate events be handled?',
+    'How do webhooks work?',
+    'Which channel do approvals go to?',
   ]],
 ];
-const GENERIC_QUESTIONS = [
-  'What rules or limits must the software follow in your area, with the exact numbers and any exceptions?',
-  'Which cases should the software hand to a person instead of deciding itself?',
-];
+/** For a person whose role matches nothing above (another client's people). */
+const GENERIC_QUESTIONS = ['What rules must the software follow in your area?'];
+const KNOWS = 'What do you know?';
 
-function questionsFor(person: any): string[] {
+export function questionsFor(person: any): string[] {
   const role = `${person?.role ?? ''} ${person?.display_name ?? ''} ${person?.title ?? ''}`;
-  const suggested: string[] = (person?.suggested_questions ?? []).filter((q: unknown) => typeof q === 'string').slice(0, 2);
+  const suggested: string[] = (person?.suggested_questions ?? []).filter((q: unknown) => typeof q === 'string').slice(0, 3);
   const byRole = ROLE_QUESTIONS.filter(([re]) => re.test(role)).flatMap(([, qs]) => qs);
-  return [...new Set([...suggested, ...byRole, ...GENERIC_QUESTIONS])].map((q) => q.slice(0, 500));
+  return [...new Set([...suggested, ...(byRole.length ? byRole : GENERIC_QUESTIONS), KNOWS])].map((q) => q.slice(0, 500));
 }
 
 const answerText = (a: unknown): string =>
@@ -254,19 +262,24 @@ const flat = (text: string): string => text.replace(/\\[nrt]/g, ' ');
 const ruleNumbers = (text: string): number[] => [...flat(text).matchAll(/\bR(\d{1,2})\b/g)].map((m) => Number(m[1]));
 /** A rule someone actually explained reads "R10 Approval. ..."; "unless R3 applies" only mentions it. */
 const explainedRules = (text: string): number[] => [...flat(text).matchAll(/\bR(\d{1,2})\s+[A-Z]/g)].map((m) => Number(m[1]));
+/** Rule titles from a policy page: "R3 Defects. An item ..." gives 3 -> "Defects". */
+export const ruleTitles = (text: string): Map<number, string> =>
+  new Map([...flat(text).matchAll(/\bR(\d{1,2})\s+([A-Z][A-Za-z' -]{1,40}?)\./g)].map((m) => [Number(m[1]), m[2].trim()]));
+export const ruleQuestion = (title: string): string => `How do we handle ${title.toLowerCase()}?`;
+
+type Ask = { persona_id: string; question: string };
+type Answered = { persona_id: string; question?: string; answer?: unknown };
 
 /**
- * Second round of questions, from the first round's answers:
- * - rule numbers nobody has explained yet (up to the highest on the policy page, or two past the highest heard), asked of
- *   the person who explains rules (the one whose answers name the most rules);
- * - topics a person points at ("Ask me about approvals, limits, fees or repeat refunds"), asked of that person.
+ * The next round of questions, from the answers so far. Call it again after each round.
+ * - Rules not yet explained: by their title from the policy page ("How do we handle defects?"), asked first of the
+ *   person who explains rules, and, if they did not explain it, of the next person who has not been asked it yet.
+ *   Without a policy page, by number, up to two past the highest rule heard.
+ * - Topics a person points at ("Ask me about approvals, limits, fees or repeat refunds"), one question each,
+ *   skipping topics that person was already asked about.
  */
-export function followUps(
-  people: any[],
-  answers: { persona_id: string; answer?: unknown }[],
-  policyText = '',
-): { persona_id: string; question: string }[] {
-  const out: { persona_id: string; question: string }[] = [];
+export function followUps(people: any[], answers: Answered[], policyText = ''): Ask[] {
+  const out: Ask[] = [];
   const explained = new Set<number>();
   const perPerson = new Map<string, Set<number>>();
   let mentioned: number[] = [];
@@ -275,23 +288,23 @@ export function followUps(
     mentioned = mentioned.concat(ruleNumbers(text));
     const nums = explainedRules(text);
     for (const n of nums) explained.add(n);
-    const set = perPerson.get(a.persona_id) ?? new Set<number>();
-    for (const n of nums) set.add(n);
-    perPerson.set(a.persona_id, set);
+    perPerson.set(a.persona_id, new Set([...(perPerson.get(a.persona_id) ?? []), ...nums]));
   }
-  // The policy page lists the rule numbers when there is one; without it, probe two past the highest heard.
-  const fromPage = Math.max(0, ...ruleNumbers(policyText));
+  const askedOf = (id: string, q: string) => answers.some((a) => a.persona_id === id && a.question?.toLowerCase() === q.toLowerCase());
+  const ids = people.map((p) => String(p.id ?? p.persona_id ?? '')).filter(Boolean);
+  const isSupport = (id: string) => /support|service|desk/i.test(JSON.stringify(people.find((p) => String(p.id ?? p.persona_id) === id) ?? {}));
+  // Who to ask about rules, best first: most distinct rules explained, then the support lead, then everyone else.
+  const order = [...ids].sort((x, y) => (perPerson.get(y)?.size ?? 0) - (perPerson.get(x)?.size ?? 0) || Number(isSupport(y)) - Number(isSupport(x)));
+
+  const titles = ruleTitles(policyText);
   const heard = Math.max(0, ...explained, ...mentioned);
-  const highest = Math.max(fromPage, heard);
-  const last = fromPage ? highest : highest + 2;
-  if (highest > 0) {
-    const ranked = [...perPerson.entries()].sort((x, y) => y[1].size - x[1].size);
-    const support = people.find((p) => /support|lead|service|desk/i.test(`${p.role ?? ''} ${p.display_name ?? ''}`));
-    const explainer = ranked[0]?.[1].size ? ranked[0][0] : String(support?.id ?? people[0]?.id ?? '');
-    if (explainer) {
-      for (let n = 1; n <= Math.min(last, 30); n++) {
-        if (!explained.has(n)) out.push({ persona_id: explainer, question: `What exactly does rule R${n} say, with its numbers and any exceptions?` });
-      }
+  if (answers.length && (titles.size || heard)) {
+    const rules = titles.size ? [...titles.keys()].sort((a, b) => a - b) : Array.from({ length: Math.min(heard + 2, 30) }, (_, i) => i + 1);
+    for (const n of rules) {
+      if (explained.has(n)) continue;
+      const q = titles.size ? ruleQuestion(titles.get(n)!) : `What exactly does rule R${n} say, with its numbers and any exceptions?`;
+      const who = order.find((id) => !askedOf(id, q));
+      if (who) out.push({ persona_id: who, question: q });
     }
   }
   const seen = new Set<string>();
@@ -304,11 +317,14 @@ export function followUps(
       const key = `${a.persona_id}|${topic.toLowerCase()}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      out.push({ persona_id: a.persona_id, question: `What is your exact rule for ${topic}, with the numbers and any exceptions?`.slice(0, 500) });
+      const already = answers.some((x) => x.persona_id === a.persona_id && x.question?.toLowerCase().includes(topic.toLowerCase()));
+      if (!already) out.push({ persona_id: a.persona_id, question: `What is your exact rule for ${topic}, with the numbers and any exceptions?`.slice(0, 500) });
     }
   }
   return out;
 }
+
+const MAX_QUESTIONS = 55;
 
 async function discover(order: OrderRow, factory: ReturnType<typeof factoryWorld>, dir: string): Promise<void> {
   const save = (name: string, v: unknown) => writeFileSync(join(dir, name), JSON.stringify(v, null, 2));
@@ -367,9 +383,13 @@ async function discover(order: OrderRow, factory: ReturnType<typeof factoryWorld
   };
   await askAll(asks.slice(0, 30));
   if (order.kind !== 'change') {
-    // People answer one rule per question and point at what else to ask; follow those leads.
-    const more = followUps(people, answers, policyText).filter((f) => !answers.some((x) => x.persona_id === f.persona_id && x.question === f.question));
-    await askAll(more.slice(0, Math.max(0, 40 - answers.length)));
+    // People answer one topic per question and point at what else to ask; follow those leads in rounds, within
+    // 55 questions (Sim Hours allows 60 per order).
+    for (let round = 0; round < 3 && answers.length < MAX_QUESTIONS; round++) {
+      const more = followUps(people, answers, policyText);
+      if (!more.length) break;
+      await askAll(more.slice(0, MAX_QUESTIONS - answers.length));
+    }
   }
   save(order.kind === 'change' ? 'discovery-change.json' : 'discovery.json', answers);
   log('order.discovered', { order_id: order.order_id, people: people.length, asked: answers.length, answered: answers.filter((x) => x.answer !== undefined).length });
