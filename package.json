@@ -1,0 +1,29 @@
+{
+  "name": "trp2-w2-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified delivery harness: Factory contract v1 front door for Sim Hours",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.ts",
+    "dev": "node --env-file-if-exists=.env --watch src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "smoke": "node scripts/smoke.ts",
+    "test": "node --test test/*.test.ts",
+    "e2e": "node scripts/e2e.ts",
+    "app:halden": "node --env-file-if-exists=.env products/halden-trail/main.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}
