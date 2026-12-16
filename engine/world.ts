@@ -29,12 +29,31 @@ export const isTransient = (msg: string): boolean => TRANSIENT.test(msg);
 export function parseResult(tool: string, r: any): any {
   const text: string = (r?.content ?? []).filter((c: any) => c?.type === 'text').map((c: any) => c.text).join('\n');
   if (r?.isError) throw new WorldError(tool, text || 'tool error', isTransient(text));
-  if (r?.structuredContent !== undefined) return r.structuredContent;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
+  let body: any;
+  if (r?.structuredContent !== undefined) body = r.structuredContent;
+  else {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return text;
+    }
   }
+  return unwrap(tool, body);
+}
+
+/**
+ * Sim Hours services answer in an envelope: {ok, data: {status, replayed, response, tool}, error, grade}.
+ * The app wants the response itself; a refused call (ok false) is an error.
+ */
+export function unwrap(tool: string, body: any): any {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.ok !== 'boolean' || !('data' in body || 'error' in body)) return body;
+  if (body.ok === false) {
+    const msg = JSON.stringify(body.error ?? 'refused');
+    throw new WorldError(tool, msg, isTransient(msg));
+  }
+  const d = body.data;
+  if (d && typeof d === 'object' && !Array.isArray(d) && 'response' in d && ('tool' in d || 'replayed' in d)) return d.response;
+  return d;
 }
 
 interface ToolInfo {

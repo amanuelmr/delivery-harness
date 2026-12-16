@@ -63,12 +63,19 @@ export function toTicket(raw: any): Ticket {
   };
 }
 
-const isShipping = (l: any) => /ship/i.test(str(pick(l, 'kind', 'type', 'line_type', 'category'))) || /^shipping\b/i.test(str(pick(l, 'name', 'title')));
+/** Lists may come as arrays or as objects keyed by id ({L1: {...}, L2: {...}}). */
+const asList = (v: any): any[] => {
+  if (Array.isArray(v)) return v;
+  if (v && typeof v === 'object') return Object.entries(v).map(([k, x]) => (x && typeof x === 'object' ? { line_id: k, ...(x as object) } : x));
+  return [];
+};
+
+const isShipping = (l: any) => /^ship/i.test(str(pick(l, 'line_id', 'id'))) || /ship/i.test(str(pick(l, 'kind', 'type', 'line_type', 'category'))) || /^shipping\b/i.test(str(pick(l, 'name', 'title')));
 
 export function toOrder(raw: any): Order | null {
   const o = raw?.order && typeof raw.order === 'object' ? raw.order : raw;
   if (!o || typeof o !== 'object' || !pick(o, 'order_id', 'id', 'order_number')) return null;
-  const all: any[] = pick(o, 'lines', 'items', 'line_items') ?? [];
+  const all: any[] = asList(pick(o, 'lines', 'items', 'line_items'));
   const shipLine = all.find(isShipping);
   const shipping = pick(o, 'shipping', 'shipping_line', 'shipping_fee');
   const lines: OrderLine[] = all
@@ -85,7 +92,7 @@ export function toOrder(raw: any): Order | null {
         final_sale: Boolean(pick(l, 'final_sale', 'is_final_sale')),
         refunded_cents: Math.max(0, taken),
         sku: pick(l, 'sku', 'product_id', 'item_id') !== undefined ? str(pick(l, 'sku', 'product_id', 'item_id')) : undefined,
-        kit_parts: (pick(l, 'kit_parts', 'parts', 'kit', 'components') ?? undefined)?.map((p: any, j: number) => ({
+        kit_parts: (() => { const ps = asList(pick(l, 'kit_parts', 'parts', 'kit', 'components')); return ps.length ? ps : undefined; })()?.map((p: any, j: number) => ({
           part_id: str(pick(p, 'part_id', 'id', 'sku', 'name') ?? `P${j + 1}`),
           name: str(pick(p, 'name', 'title', 'part_id')),
           list_price_cents: cents(pick(p, 'list_price', 'price')),
