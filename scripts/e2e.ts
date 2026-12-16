@@ -82,6 +82,20 @@ const PEOPLE = [
 ];
 // status uses the real Sim Hours ticket list, so the app must map its own words onto it
 const TICKET_STATUS = z.enum(['open', 'pending', 'solved', 'closed']);
+// Like the real people: one rule per question, rule numbers named, and a pointer to what else to ask.
+const HIDDEN_RULES: Record<string, string> = { R3: 'R3 Defective items get a replacement first.', R4: 'R4 Final-sale items are not returnable.', R6: 'R6 Gift returns get store credit.' };
+const askedRules = new Set<string>();
+const topicsAsked = new Set<string>();
+function personaReply(id: string, q: string): string {
+  const rule = q.match(/\bR(\d{1,2})\b/)?.[0];
+  if (rule && HIDDEN_RULES[rule]) { askedRules.add(rule); return HIDDEN_RULES[rule]; }
+  if (rule) return `There is no ${rule}.`;
+  if (id === 'tomas' && /repeat refunds/i.test(q)) { topicsAsked.add('repeat refunds'); return 'Only one refund per order line; a second request for the same line is declined.'; }
+  if (id === 'ivy' && /return rules|late/i.test(q)) return 'R1 Return window is 30 days. R2 Late returns get store credit. R5 Shipping fee rules.';
+  if (id === 'tomas') return /approv/i.test(q) ? 'R10 Approval above $250.' : 'Ask me about approvals, limits, fees or repeat refunds and I will give you the exact rule.';
+  if (id === 'ivy') return 'I can walk you through any return rule. Ask me about a specific one.';
+  return /person|team/i.test(q) ? 'R11 Hand to a person on injury or legal threats.' : 'Ask me about success or what comes to a person.';
+}
 const shapeOf = (fields: string[]) => Object.fromEntries(fields.map((f) => [f, f === 'status' ? TICKET_STATUS.optional() : z.any().optional()]));
 
 // Real Sim Hours answers come wrapped like this; the app must unwrap them (a run lost 33 tickets to this).
@@ -99,7 +113,7 @@ function factoryAnswer(name: string, a: any): any {
       return { brief: 'Halden Trail returns desk', people: PEOPLE, virtual_now: '2026-12-13T18:00:00-05:00', phase: 'order' };
     case 'ask_person':
       if (!PEOPLE.some((p) => p.id === a.persona_id)) throw new Error('unknown persona');
-      return { answer: `(${a.persona_id}) noted: ${String(a.question).slice(0, 40)}` };
+      return { persona_id: a.persona_id, reply: personaReply(String(a.persona_id), String(a.question)) };
     case 'policy_list':
       return { pages: [{ page_id: 'returns-policy', title: 'Returns policy v1' }] };
     case 'policy_read':
@@ -335,6 +349,8 @@ async function main() {
     check(RELAY ? 'over relay: no webhook_url or endpoints in the release' : 'over https: webhook_url in the release', RELAY ? !mbc?.args?.release?.webhook_url : /\/webhooks\//.test(String(mbc?.args?.release?.webhook_url)), mbc?.args?.release);
     const asked = factoryCalls.filter((c) => c.tool === 'ask_person');
     check(`discovery asked all 4 people (${asked.length} questions)`, new Set(asked.map((a) => a.args.persona_id)).size === 4 && asked.length >= 8, asked.length);
+    check('discovery follows up on rule numbers nobody mentioned (R3, R4, R6)', ['R3', 'R4', 'R6'].every((r) => askedRules.has(r)), [...askedRules]);
+    check('discovery follows up on an "ask me about" hint (repeat refunds)', topicsAsked.has('repeat refunds'), [...topicsAsked]);
     check('discovery read the brief and the policy pages', factoryCalls.some((c) => c.tool === 'view') && factoryCalls.some((c) => c.tool === 'policy_read'));
     const again = await call('submit_order', { order_id: 'ord-new', run_id: 'run-e2e', kind: 'new_product', client_name: 'Halden Trail', request_text: 'x', world: worldArg });
     check('same order_id twice is one order', again.data?.product_id === productId && factoryCalls.filter((c) => c.tool === 'mark_build_complete').length === 1, again);

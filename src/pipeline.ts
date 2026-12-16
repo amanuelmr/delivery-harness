@@ -248,9 +248,72 @@ function questionsFor(person: any): string[] {
   return [...new Set([...suggested, ...byRole, ...GENERIC_QUESTIONS])].map((q) => q.slice(0, 500));
 }
 
+const answerText = (a: unknown): string =>
+  typeof a === 'string' ? a : String((a as any)?.reply ?? (a as any)?.answer ?? (a as any)?.text ?? '');
+const flat = (text: string): string => text.replace(/\\[nrt]/g, ' ');
+const ruleNumbers = (text: string): number[] => [...flat(text).matchAll(/\bR(\d{1,2})\b/g)].map((m) => Number(m[1]));
+/** A rule someone actually explained reads "R10 Approval. ..."; "unless R3 applies" only mentions it. */
+const explainedRules = (text: string): number[] => [...flat(text).matchAll(/\bR(\d{1,2})\s+[A-Z]/g)].map((m) => Number(m[1]));
+
+/**
+ * Second round of questions, from the first round's answers:
+ * - rule numbers nobody has explained yet (up to the highest on the policy page, or two past the highest heard), asked of
+ *   the person who explains rules (the one whose answers name the most rules);
+ * - topics a person points at ("Ask me about approvals, limits, fees or repeat refunds"), asked of that person.
+ */
+export function followUps(
+  people: any[],
+  answers: { persona_id: string; answer?: unknown }[],
+  policyText = '',
+): { persona_id: string; question: string }[] {
+  const out: { persona_id: string; question: string }[] = [];
+  const explained = new Set<number>();
+  const perPerson = new Map<string, Set<number>>();
+  let mentioned: number[] = [];
+  for (const a of answers) {
+    const text = answerText(a.answer);
+    mentioned = mentioned.concat(ruleNumbers(text));
+    const nums = explainedRules(text);
+    for (const n of nums) explained.add(n);
+    const set = perPerson.get(a.persona_id) ?? new Set<number>();
+    for (const n of nums) set.add(n);
+    perPerson.set(a.persona_id, set);
+  }
+  // The policy page lists the rule numbers when there is one; without it, probe two past the highest heard.
+  const fromPage = Math.max(0, ...ruleNumbers(policyText));
+  const heard = Math.max(0, ...explained, ...mentioned);
+  const highest = Math.max(fromPage, heard);
+  const last = fromPage ? highest : highest + 2;
+  if (highest > 0) {
+    const ranked = [...perPerson.entries()].sort((x, y) => y[1].size - x[1].size);
+    const support = people.find((p) => /support|lead|service|desk/i.test(`${p.role ?? ''} ${p.display_name ?? ''}`));
+    const explainer = ranked[0]?.[1].size ? ranked[0][0] : String(support?.id ?? people[0]?.id ?? '');
+    if (explainer) {
+      for (let n = 1; n <= Math.min(last, 30); n++) {
+        if (!explained.has(n)) out.push({ persona_id: explainer, question: `What exactly does rule R${n} say, with its numbers and any exceptions?` });
+      }
+    }
+  }
+  const seen = new Set<string>();
+  for (const a of answers) {
+    const hint = answerText(a.answer).match(/ask me about ([^.!?]+)/i)?.[1];
+    if (!hint) continue;
+    for (const raw of hint.split(/,|\bor\b|\band\b/i)) {
+      const topic = raw.replace(/\b(and I'll|and I will|I'll|I will)\b.*$/i, '').replace(/\b(a specific one|any return rule)\b/i, '').trim();
+      if (topic.length < 3 || /^(it|them|that|this|the exact rule)$/i.test(topic)) continue;
+      const key = `${a.persona_id}|${topic.toLowerCase()}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ persona_id: a.persona_id, question: `What is your exact rule for ${topic}, with the numbers and any exceptions?`.slice(0, 500) });
+    }
+  }
+  return out;
+}
+
 async function discover(order: OrderRow, factory: ReturnType<typeof factoryWorld>, dir: string): Promise<void> {
   const save = (name: string, v: unknown) => writeFileSync(join(dir, name), JSON.stringify(v, null, 2));
   let view: any = null;
+  let policyText = '';
   try {
     view = await factory.call('view', {});
     save('view.json', view);
@@ -273,6 +336,7 @@ async function discover(order: OrderRow, factory: ReturnType<typeof factoryWorld
       read.push(await factory.call('policy_read', { page_id: id, id, slug: id, name: id }).catch((e) => ({ error: (e as Error).message })));
     }
     if (read.length) save('policy_pages.json', read);
+    policyText = JSON.stringify(read);
   } catch (e) {
     log('order.policy_failed', { order_id: order.order_id, error: (e as Error).message });
   }
@@ -287,18 +351,26 @@ async function discover(order: OrderRow, factory: ReturnType<typeof factoryWorld
     for (const p of people) for (const q of questionsFor(p)) asks.push({ persona_id: String(p.id ?? p.persona_id), question: q });
   }
   const answers: { persona_id: string; question: string; answer?: unknown; error?: string }[] = [];
-  const queue = asks.slice(0, 30);
-  await Promise.all(
-    Array.from({ length: 4 }, async () => {
-      for (let a = queue.shift(); a; a = queue.shift()) {
-        try {
-          answers.push({ ...a, answer: await factory.call('ask_person', a) });
-        } catch (e) {
-          answers.push({ ...a, error: (e as Error).message });
+  const askAll = async (list: { persona_id: string; question: string }[]) => {
+    const queue = [...list];
+    await Promise.all(
+      Array.from({ length: 4 }, async () => {
+        for (let a = queue.shift(); a; a = queue.shift()) {
+          try {
+            answers.push({ ...a, answer: await factory.call('ask_person', a) });
+          } catch (e) {
+            answers.push({ ...a, error: (e as Error).message });
+          }
         }
-      }
-    }),
-  );
+      }),
+    );
+  };
+  await askAll(asks.slice(0, 30));
+  if (order.kind !== 'change') {
+    // People answer one rule per question and point at what else to ask; follow those leads.
+    const more = followUps(people, answers, policyText).filter((f) => !answers.some((x) => x.persona_id === f.persona_id && x.question === f.question));
+    await askAll(more.slice(0, Math.max(0, 40 - answers.length)));
+  }
   save(order.kind === 'change' ? 'discovery-change.json' : 'discovery.json', answers);
   log('order.discovered', { order_id: order.order_id, people: people.length, asked: answers.length, answered: answers.filter((x) => x.answer !== undefined).length });
 }
