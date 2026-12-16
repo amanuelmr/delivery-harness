@@ -21,6 +21,11 @@ const CLAUSE: Record<string, (p: Policy) => string> = {
 
 const cite = (d: Decision, p: Policy) => d.rules.map((r) => CLAUSE[r]?.(p) ?? r).join('; ');
 
+/** A refund our team did not approve: no money moved, a person takes over. */
+export function replyForRejected(p: Policy): string {
+  return `Hello, thank you for your patience. A member of our team will look at this personally and get back to you. (Policy R10, approval.)\n\n${p.signature}`;
+}
+
 export function replyFor(d: Decision, p: Policy, opts: { approved?: boolean } = {}): string {
   const sign = `\n\n${p.signature}`;
   const label = d.label === 'free' ? ' Your return label is free.' : d.label_fee_cents ? ` A ${fmt(d.label_fee_cents)} return label fee is deducted.` : '';

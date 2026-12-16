@@ -84,6 +84,10 @@ test('E2 rejected approval: no money, handed to a person', async () => {
   await rt.deliver(approval('ap-1', 'rejected', 'ev-9'));
   assert.equal(world.totalRefunded('HT-1012'), 0);
   assert.equal(world.status.get('T12'), 'with_person');
+  // the customer hears back once, even if the rejection event is delivered again
+  await rt.deliver(approval('ap-1', 'rejected', 'ev-9'));
+  const after = world.replies.filter((x) => x.ticket_id === 'T12' && /look at this personally/.test(x.body));
+  assert.equal(after.length, 1);
 });
 
 test('E3 boots day 55: offer $152 credit or exchange, waiting on customer, no refund', async () => {

@@ -12,7 +12,7 @@ import { log } from '../../engine/log.ts';
 import { decide, type Decision, type Order, type Policy, type TicketFacts } from './rules.ts';
 import { services, toTicket, TIME_ZONE, TOOL_ALIASES, type Services, type Ticket } from './adapter.ts';
 import { readTicket, findOrderNumber } from './extract.ts';
-import { replyFor, approvalSummary } from './reply.ts';
+import { replyFor, replyForRejected, approvalSummary } from './reply.ts';
 
 // ---------- policies ----------
 
@@ -289,6 +289,8 @@ async function onApproval(d: Delivery, ctx: Ctx): Promise<Result> {
     summary = `approved; ${describe(plan.decision)}`;
   } else {
     await svc.note(t, 'approval-rejected', `Approval ${approvalId} was rejected; no money moved. Over to the team.`);
+    // Same shape as every other hand-off: note, a reply so the customer is not left waiting, then with_person.
+    await svc.reply(t, 'handoff:approval-rejected', replyForRejected(policy));
     await svc.setStatus(t, 'with_person', 'person:approval-rejected');
     summary = `approval ${approvalId} rejected; handed to a person, no money moved`;
   }
