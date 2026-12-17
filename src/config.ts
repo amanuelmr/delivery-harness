@@ -24,6 +24,9 @@ export const config = {
   publicUrl: (process.env.PUBLIC_URL ?? '').replace(/\/+$/, ''),
   // Where product repos are pushed, if anywhere (e.g. SIMHOURS_GIT_REMOTE in the sandbox).
   productRepoBaseUrl: (process.env.PRODUCT_REPO_BASE_URL ?? '').replace(/\/+$/, ''),
+  // Where each product release is pushed (the sandbox gives SIMHOURS_GIT_REMOTE). One remote: each product on its own
+  // branch. A remote containing {product}: one repository per product. Credentials in the URL are never logged.
+  gitRemote: process.env.SIMHOURS_GIT_REMOTE ?? process.env.PRODUCT_GIT_REMOTE ?? '',
   // Local testing only: accept calls with no signature when no signing secret is configured.
   allowUnsigned: process.env.ALLOW_UNSIGNED === '1',
   signatureToleranceSec: int('SIGNATURE_TOLERANCE_SEC', 300),

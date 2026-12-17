@@ -9,7 +9,7 @@
 // for the finals replaces pickTemplate() and the policy choice. Every step is safe to run
 // again, so an order interrupted by a restart is simply run again on boot.
 
-import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
+import { spawn, execFile, execFileSync, type ChildProcess } from 'node:child_process';
 import { cpSync, rmSync, symlinkSync, readdirSync as readDir } from 'node:fs';
 import { createServer } from 'node:net';
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -182,6 +182,41 @@ function buildProductRepo(productId: string, t: Template, version: string, polic
   if (!existsSync(join(runDir, 'node_modules'))) symlinkSync(join(ROOT, 'node_modules'), join(runDir, 'node_modules'), 'dir');
   log('release.committed', { product_id: productId, version, sha });
   return { sha, runDir };
+}
+
+/** Where a product's releases go: one shared remote (a branch per product) or one repo per product ({product}). */
+export function remoteFor(remote: string, productId: string): { url: string; branch: string; tagPrefix: string } | null {
+  if (!remote) return null;
+  if (remote.includes('{product}')) return { url: remote.replaceAll('{product}', productId), branch: 'main', tagPrefix: '' };
+  return { url: remote, branch: productId, tagPrefix: `${productId}/` };
+}
+/** A git URL without its user and password, safe for logs and release records. */
+export const redactUrl = (text: string): string => text.replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^@/\s]+@/gi, '$1');
+
+/**
+ * Push a release to the git remote, so every release's commit can be found there. Asynchronous (traffic keeps
+ * flowing), never prompts, and a failure is logged and reported, not fatal: the release itself still goes live.
+ */
+export function pushRelease(productId: string, version: string): Promise<{ pushed: boolean; url?: string; error?: string }> {
+  const r = remoteFor(config.gitRemote, productId);
+  if (!r) return Promise.resolve({ pushed: false });
+  const repo = join(config.dataDir, 'repos', productId);
+  const tag = `${r.tagPrefix}v${version}`;
+  const url = redactUrl(r.url);
+  try {
+    git(repo, 'tag', '-f', tag);
+  } catch (e) {
+    return Promise.resolve({ pushed: false, url, error: redactUrl((e as Error).message) });
+  }
+  return new Promise((done) => {
+    execFile('git', [...GIT_ID, 'push', '-q', r.url, `HEAD:refs/heads/${r.branch}`, `refs/tags/${tag}`], {
+      cwd: repo, timeout: 60_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    }, (err, _out, stderr) => {
+      const result = err ? { pushed: false, url, error: redactUrl(`${err.message} ${stderr}`).slice(0, 500) } : { pushed: true, url };
+      log(err ? 'release.push_failed' : 'release.pushed', { product_id: productId, version, branch: r.branch, tag, ...result });
+      done(result);
+    });
+  });
 }
 
 const dirOf = (entry: string) => entry.split('/').slice(0, -1).join('/');
@@ -505,8 +540,12 @@ async function runOrderNow(order: OrderRow): Promise<void> {
   writeFileSync(join(dir, 'gate.log'), gate.output);
   if (!gate.ok) throw new Error(`gate failed; see orders/${order.order_id}/gate.log`);
 
+  // Push the gated release while the app starts; wait for it only before reporting the release.
+  const pushed = pushRelease(order.product_id, version);
   const { previous } = await deployVersion(order, t, policy, version, sha, runDir);
-  const repoUrl = config.productRepoBaseUrl ? `${config.productRepoBaseUrl}/${order.product_id}` : /^https:\/\//.test(config.repoUrl) ? config.repoUrl : undefined;
+  const push = await pushed;
+  writeFileSync(join(dir, `push-${version}.json`), JSON.stringify(push, null, 2));
+  const repoUrl = push.url ?? (config.productRepoBaseUrl ? `${config.productRepoBaseUrl}/${order.product_id}` : /^https:\/\//.test(config.repoUrl) ? config.repoUrl : undefined);
 
   if (order.kind === 'change') {
     updateOrder(order.order_id, { state: 'deploying', stage: 'report_change_live' });

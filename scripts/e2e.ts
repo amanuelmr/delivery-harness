@@ -14,7 +14,7 @@
 // Transport: HTTPS by default (Standard Webhooks signatures); E2E_TRANSPORT=relay runs the same
 // checks through a fake relay inbox. Run with --env-file=.env to use the real models.
 
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { mkdtempSync, rmSync, openSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -283,6 +283,9 @@ async function waitUp(url: string) {
 
 async function main() {
   const dir = mkdtempSync(join(tmpdir(), 'harness-e2e-'));
+  // The sandbox's git remote: every release commit must end up here.
+  const remote = join(dir, 'remote.git');
+  execFileSync('git', ['init', '-q', '--bare', remote]);
   await new Promise<void>((r) => worldHttp.listen(WORLD, '127.0.0.1', r));
   if (RELAY) await new Promise<void>((r) => relayHttp.listen(RELAY_PORT, '127.0.0.1', r));
   const startFd = (): ChildProcess =>
@@ -293,6 +296,7 @@ async function main() {
         ADMIN_PORT: String(ADMIN),
         DATA_DIR: join(dir, 'fd'),
         HARNESS_REPO_URL: 'https://example.invalid/harness',
+        SIMHOURS_GIT_REMOTE: remote,
         ...(RELAY
           ? { SIMHOURS_RELAY_KEY: RELAY_KEY, SIMHOURS_RELAY_URL: `http://127.0.0.1:${RELAY_PORT}/relay`, SIMHOURS_SIGNING_SECRET: '' }
           : { SIMHOURS_SIGNING_SECRET: SECRET, SIMHOURS_RELAY_KEY: '', PUBLIC_URL: `http://127.0.0.1:${FD}` }),
@@ -435,6 +439,12 @@ async function main() {
     const rcl = factoryCalls.find((c) => c.tool === 'report_change_live');
     check('report_change_live sent with a hex commit_sha', rcl?.args?.order_id === 'ord-change' && rcl?.args?.version === '1.1.0' && /^[0-9a-f]{7,64}$/.test(rcl?.args?.commit_sha), rcl);
     check('the release commits differ', rcl?.args?.commit_sha !== mbc?.args?.release?.commit_sha);
+    const inRemote = (sha: string) => { try { execFileSync('git', ['-C', remote, 'cat-file', '-e', `${sha}^{commit}`]); return true; } catch { return false; } };
+    const refs = execFileSync('git', ['-C', remote, 'show-ref']).toString();
+    check('both release commits are in the git remote, on the product branch, tagged by version',
+      inRemote(String(mbc?.args?.release?.commit_sha)) && inRemote(String(rcl?.args?.commit_sha)) &&
+      refs.includes(`refs/heads/${productId}`) && refs.includes(`refs/tags/${productId}/v1.0.0`) && refs.includes(`refs/tags/${productId}/v1.1.0`), refs);
+    check('release repo_url is the git remote', mbc?.args?.release?.repo_url === remote, mbc?.args?.release?.repo_url);
     check(`no delivery failed during the change (${results.length} sent)`, results.every((r: any) => !r.isError), results.filter((r: any) => r.isError).map((r: any) => r.text));
     const v1n = results.filter((r: any) => r.data?.served_by_version === '1.0.0').length;
     const v2n = results.filter((r: any) => r.data?.served_by_version === '1.1.0').length;
