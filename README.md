@@ -1,59 +1,85 @@
-# trp2-w2-harness
+# delivery-harness
 
-A verified delivery harness for TRP2 Week 2. It serves the Sim Hours **Factory contract v1** front door.
+A verified delivery harness for Sim Hours (TRP2 Week 2). It serves the **Factory contract v1** front door. It takes an order, asks the client's people what they need, builds and releases the app, serves live traffic, and ships a change order without stopping traffic.
 
-Status: the whole flow works against a fake Sim Hours shaped like the real one (Factory contract guide and the Halden World Viewer), over both HTTPS and Relay. `submit_order` builds and releases the Halden Trail app by itself (view, gate, start, health, live, `mark_build_complete`), a change order is shipped blue-green while traffic continues (`report_change_live`, old version drained and stopped), and live versions come back after a harness restart. Not yet run against the real Sim Hours world: the field names in `products/halden-trail/adapter.ts` are still guesses. Agent-built products (for the finals) are not built yet.
+Results on Sim Hours: Factory contract check 100. Halden Trail returns desk 53, 91, 94, then 100 on the fourth run.
 
-## Run
+## How a request moves
+
+1. **Order.** `submit_order` records the order. It is idempotent on `order_id` within a run. The pipeline then does five things:
+   - reads the brief and the policy pages;
+   - asks the people (discovery);
+   - picks the product template and policy version;
+   - commits the release to the product's own git repository;
+   - runs the test gate, then starts the app, checks its health and reports `mark_build_complete`.
+2. **Delivery.** `deliver` is deduplicated on `(product, request_id)`. A repeated delivery gets the saved answer and never acts twice. New deliveries go to the live version, and each answer records which version served it.
+3. **Ticket.** The Halden app reads the ticket and finds the order, then applies the policy in a fixed order:
+   - **missing order number or matching email:** ask the customer and do nothing else;
+   - **injury, legal threat, open payment dispute, or more than 3 returns in 90 days:** hand to a person, with no refund decision;
+   - **otherwise:** final sale, defects, return windows, gifts and kits, then the amount (shipping, missing parts, the cap on what was paid).
+4. **Approval.** A refund or credit above the limit waits for approval in team chat. If it is rejected, the customer is told a person will follow up, and the ticket goes to a person with no money moved.
+5. **Effects.** Every money call carries an idempotency key. A service that answers "unavailable" (503) is retried with the same key, so a retry never pays twice.
+6. **Change order.** The next policy version is built and gated, then switched live blue-green. Open tickets keep their old terms, the old version drains and stops, and the switch is reported with `report_change_live`.
+
+## Start it
 
 ```bash
-cp .env.example .env          # set SIMHOURS_RELAY_KEY (Relay) or SIMHOURS_SIGNING_SECRET + PUBLIC_URL (HTTPS)
+cp .env.example .env    # set SIMHOURS_RELAY_KEY (Relay), or SIMHOURS_SIGNING_SECRET + PUBLIC_URL (HTTPS)
 npm install
-npm start                     # front door on :8080, admin on 127.0.0.1:8081; with a relay key it also connects out
+npm start               # front door on :8080, admin API on 127.0.0.1:8081
 ```
 
-Relay (recommended): register an endpoint in Sim Hours (My agents -> Endpoints, contract factory, transport Relay), put the shown-once key in `SIMHOURS_RELAY_KEY`, start the harness, then press Check health.
+- **Relay (no public address).** Register an endpoint in Sim Hours (My agents → Endpoints, contract factory, transport Relay), put the key in `SIMHOURS_RELAY_KEY`, start the harness and press Check health.
+- **HTTPS.** Expose port 8080, register `https://<host>/mcp`, and set `SIMHOURS_SIGNING_SECRET` and `PUBLIC_URL`.
+- **Local testing without a secret.** Set `ALLOW_UNSIGNED=1`.
 
-HTTPS: `ngrok http --url=abridge-handsfree-lumping.ngrok-free.dev 8080`, register `https://abridge-handsfree-lumping.ngrok-free.dev/mcp`, put the `whsec_…` secret in `SIMHOURS_SIGNING_SECRET` and the address in `PUBLIC_URL`.
+### Docker (Sim Hours sandbox)
 
-For local testing without a secret, set `ALLOW_UNSIGNED=1`.
+```bash
+docker buildx build --platform linux/amd64 -t delivery-harness .
+docker run -p 8080:8080 -e PORT=8080 -e SIMHOURS_RELAY_KEY=... delivery-harness
+```
 
-What the harness keeps per order in `data/orders/<order_id>/`: `view.json`, `tools.json` (the world's real tool schemas), `policy_pages.json`, `discovery.json` (questions and answers), `gate.log`, `mark_build_complete.json`. Relay item shapes: `data/relay/items.jsonl` (keys only). Product repos: `data/repos/<product_id>`.
+The image serves the front door on `$PORT` and keeps its working files in `SIMHOURS_WORKDIR` (default `/work`). It reads models from `SIMHOURS_MODEL_OPENAI_BASE_URL` and `SIMHOURS_MODEL_API_KEY` when `LLM_*` is not set. The apps it builds run as child processes in the same container.
 
 ## Test
 
 ```bash
 npm run typecheck
-npm run smoke                 # front door: auth, idempotency, dedupe, version switch under traffic
-npm test                      # Halden rules (E1-E10, edges, change order) + engine end to end on a fake world
-npm run e2e                   # submit_order -> pipeline -> 1.0.0 live; webhooks; change under traffic -> 1.1.0; restart
-E2E_TRANSPORT=relay npm run e2e              # the same through a fake relay inbox
-node --env-file=.env scripts/e2e.ts          # the same with the real models from .env
-node --env-file=.env scripts/model-eval.ts   # ticket reading per model: accuracy and time
+npm test                       # policy rules, engine, discovery, status mapping, envelope handling
+npm run smoke                  # front door: auth, idempotency, dedupe, version switch under traffic
+npm run e2e                    # full flow on a fake Sim Hours world over HTTPS
+E2E_TRANSPORT=relay npm run e2e   # the same over a fake relay
 ```
 
-## Models
+## Coding harnesses and models
 
-Ticket reading only (amounts never come from a model). Main: `qwen/qwen4-35b-a3b` on NVIDIA with thinking off. Backup: `nvidia/nemotron-3.5-super-vl:free` on OpenRouter. If both fail within 35 s, the keyword reader answers. See `.env.example`.
+- **Products.** Products are built from templates in this repository: `products/halden-trail` (the refund desk) and `products/generic-desk` (hands every ticket to a person, for unknown clients). No coding agent writes product code during a run. `describe` reports `HARNESS_CODING_HARNESSES` and `HARNESS_MODELS` from the environment.
+- **Models.** A model only reads the ticket: what the customer asks for, which item and why. Amounts and decisions never come from a model.
+  - Main: `qwen/qwen4-35b-a3b` on NVIDIA, with thinking off.
+  - Optional second provider: `LLM2_*`.
+  - In the sandbox: the Sim Hours model gateway.
+  - If no model answers in time, a keyword reader takes over.
 
 ## Layout
 
-| File | Role |
+| Path | Role |
 |---|---|
-| `src/server.ts` | HTTPS front door (stateless MCP), world webhook route, localhost-only admin API |
-| `src/tools.ts` | the four contract tools, shared by both transports; answers a repeated message id once |
-| `src/relay.ts` | Relay transport: connects out, polls the inbox, acks, handles, replies |
-| `src/webhooks.ts` | world webhooks (approval.decided, refund.settled) to the live app version |
-| `src/auth.ts` | Standard Webhooks signature check (`webhook-id`, `webhook-timestamp`, `webhook-signature`) |
-| `src/orders.ts` | `submit_order` (idempotent on `order_id`), `order_status`, background pipeline hook |
-| `src/pipeline.ts` | build and release: discovery (view, tools/list, policy pages, ask_person), template and policy, product repo commit, test gate, app processes, blue-green change, reporting to Sim Hours, restore after restart |
-| `src/traffic.ts` | `deliver`: dedupe on `request_id`, route to the live version, record `served_by_version` |
-| `src/versions.ts` | version registry, health checks, blue-green switch, in-flight drain |
-| `src/db.ts` | SQLite store (built-in `node:sqlite`) |
-| `engine/` | generic app runtime: world client with retries, exactly-once effects, shared state, approvals, model extraction, deferred-work queue |
-| `products/halden-trail/` | the refund desk: `rules.ts` (pure policy), `policy.v1/v2.json`, `extract.ts` (model + keyword reader), `adapter.ts` (world field names), `index.ts` (handlers), `MOLD.md` |
-| `test/` | rules tests, engine tests, fake world |
+| `src/server.ts` | HTTPS front door (stateless MCP), world webhooks, localhost-only admin API |
+| `src/relay.ts` | Relay transport: connects out, polls, acks, replies |
+| `src/tools.ts` | the contract tools (`describe`, `submit_order`, `order_status`, `deliver`) |
+| `src/orders.ts` | orders, scoped per Sim Hours run (ids are reused across runs) |
+| `src/pipeline.ts` | discovery, template and policy, product repo commit, test gate, start, health, release, change order |
+| `src/traffic.ts` | delivery dedupe and routing to the live version |
+| `src/versions.ts` | version registry, health checks, blue-green switch, drain |
+| `src/db.ts` | SQLite store (`node:sqlite`) |
+| `engine/` | app runtime: world client (envelope, retries, status mapping), exactly-once effects, approvals, model extraction |
+| `products/halden-trail/` | refund desk: `rules.ts` (policy as pure code), `policy.v1/v2.json`, `extract.ts`, `adapter.ts`, `reply.ts`, `MOLD.md` |
+| `test/` | unit tests; the build gate runs these before a version goes live |
+| `scripts/` | smoke, end-to-end and model evaluation |
 
 ## Credits
 
-Built on `@modelcontextprotocol/sdk`, `express` and `zod`. Everything in `src/`, `engine/`, `products/`, `test/` and `scripts/` is my own code.
+- **Libraries:** `@modelcontextprotocol/sdk` (MCP server and client), `express` and `zod`.
+- **Contract:** the Factory contract and the Standard Webhooks signature scheme follow the Sim Hours documentation.
+- **Everything else is my own code:** `src/`, `engine/`, `products/`, `test/`, `scripts/` and the `Dockerfile`.
