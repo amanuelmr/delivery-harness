@@ -11,14 +11,19 @@ await initProductGit();
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : readdirSync(join(config.dataDir, 'repos')).sort();
 let failed = 0;
 for (const id of ids) {
-  const orders = db.prepare(`SELECT order_id, run_id, kind, product_id, client_name, request_text FROM orders WHERE product_id = ? ORDER BY created_at`).all(id) as any[];
-  const issues: string[] = [];
-  for (const o of orders) {
-    const i = await openOrderIssue(o);
-    if (i) issues.push(`#${i.number}`);
+  try {
+    const orders = db.prepare(`SELECT order_id, run_id, kind, product_id, client_name, request_text FROM orders WHERE product_id = ? ORDER BY created_at`).all(id) as any[];
+    const issues: string[] = [];
+    for (const o of orders) {
+      const i = await openOrderIssue(o);
+      if (i) issues.push(`#${i.number}`);
+    }
+    const r = await pushProductHistory(id);
+    if (!r.pushed) failed++;
+    console.log(`${r.pushed ? 'pushed' : 'FAILED'}  ${id}  issues ${issues.join(' ') || '-'}  tags ${r.tags.join(' ')}  ${r.url ?? ''}${r.error ? `  ${r.error}` : ''}`);
+  } catch (e) {
+    failed++;
+    console.log(`FAILED  ${id}  ${(e as Error).message.replace(/x-access-token:[^@]+@/g, '')}`);
   }
-  const r = await pushProductHistory(id);
-  if (!r.pushed) failed++;
-  console.log(`${r.pushed ? 'pushed' : 'FAILED'}  ${id}  issues ${issues.join(' ') || '-'}  tags ${r.tags.join(' ')}  ${r.url ?? ''}${r.error ? `  ${r.error}` : ''}`);
 }
 process.exit(failed ? 1 : 0);
