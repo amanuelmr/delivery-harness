@@ -280,6 +280,8 @@ const ROLE_QUESTIONS: [RegExp, string[], RegExp?][] = [
   [/\baccounts\b/i, [
     'When do we give credit instead of a refund?',
     'How do we handle store credit?',
+    'How do we handle gift cards?',
+    'How do we handle final sale items?',
   ], /office|account.manager/i],
   [/support|service|desk/i, [
     'How do we handle late returns?',
@@ -297,6 +299,11 @@ const ROLE_QUESTIONS: [RegExp, string[], RegExp?][] = [
     'How do we handle cancellations?',
     'How do we handle address changes?',
     'How should replies read?',
+    'How do we use saved replies?',
+    'How do we handle ticket status?',
+    'How do we handle skips?',
+    'How do we handle pauses?',
+    'How fast should we reply?',
   ]],
   [/kitchen|packing/i, [
     'What is the cutoff for changes to a delivery?',
@@ -307,6 +314,9 @@ const ROLE_QUESTIONS: [RegExp, string[], RegExp?][] = [
     'What goes in the packing report?',
     'How do we handle the packing report?',
     'How many meals go in a box?',
+    'How do we handle box contents?',
+    'How do we handle substitutions?',
+    'How do we handle the packing list?',
   ]],
   [/office|account.manager/i, [
     'How do we handle office orders?',
@@ -464,7 +474,7 @@ async function discover(order: OrderRow, factory: ReturnType<typeof factoryWorld
       }),
     );
   };
-  await askAll(asks.slice(0, 36));
+  await askAll(asks.slice(0, 45));
   if (order.kind !== 'change') {
     // People answer one topic per question and point at what else to ask; follow those leads in rounds, within
     // 55 questions (Sim Hours allows 60 per order).
