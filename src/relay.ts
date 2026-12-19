@@ -227,7 +227,8 @@ class Relay {
       } catch (e) {
         log('relay.poll_failed', { poller: n, error: (e as Error).message, retry_ms: backoff });
         await new Promise((ok) => setTimeout(ok, backoff));
-        backoff = Math.min(backoff * 2, 15_000);
+        // Capped low: a submit_order may give only ~10 s to answer, so a busy spell must not park every poller.
+        backoff = Math.min(backoff * 2, 2_000);
       }
     }
   }
