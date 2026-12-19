@@ -24,5 +24,7 @@ Copied from Sim Hours, My agents → Endpoints → trp2-harness (runs list), on 
 | factory-contract-check | 19 Dec 20:30 | 100 | 01a28f5a-e731-70e2-8c74-9fc8208894bb | after the outage, before Larkspur run 6 |
 | larkspur-pantry | 19 Dec 20:31 | 94 | 01a28f5c-36a0-71c3-95b8-2a97b20ebcb3 | world calls timed out again from about 17:51 UTC |
 | factory-contract-check | 19 Dec 21:30 | 100 | 01a28f91-c5c2-774d-ba12-5bafd915d547 | first run with the GitHub App live: repo, issues and bot commits made during the run |
+| factory-contract-check | 19 Dec 22:08 | change order failed | 01a28fb4-6d12-74b2-b8b3-f3e52daf75e4 | `report_change_live` queued behind a slow discovery answer; fixed in `0d8d484` |
+| larkspur-pantry | 19 Dec 23:47 | 98 | 01a2900f-4412-7375-9ab7-731e3eaedbe5 | **submitted as Final 1**; GitHub App live: repo, issues #1 #2, bot commits `490b695` `ba86d5b` |
 
 Per-axis results read from the debrief pages are in `results/debriefs.json`.

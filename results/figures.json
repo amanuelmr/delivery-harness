@@ -958,6 +958,118 @@
       "questions": 0,
       "version": "1.1.0",
       "commit": "931a4d8b8f43c69502744f90605d3b71385bd109"
+    },
+    {
+      "order_id": "check-order-1",
+      "run_id": "01a28fb4-6d12-74b2-b8b3-f3e52daf75e4",
+      "product_id": "contract-check-shop-0b954d",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-19T19:08:17.370Z",
+      "live_at": "2026-12-19T19:08:24.762Z",
+      "received_to_live_ms": 7392,
+      "reported_at": "2026-12-19T19:08:30.802Z",
+      "received_to_reported_ms": 13432,
+      "stage_ms": {
+        "discover": 12,
+        "build": 6889,
+        "gate": 231,
+        "deploy": 260,
+        "report": 6040
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 200
+      },
+      "questions": 2,
+      "version": "1.0.0",
+      "commit": "9ca0b43d0000814192a1adf4496f169fbcf52b87"
+    },
+    {
+      "order_id": "check-change-1",
+      "run_id": "01a28fb4-6d12-74b2-b8b3-f3e52daf75e4",
+      "product_id": "contract-check-shop-0b954d",
+      "kind": "change",
+      "final_state": "failed",
+      "received_at": "2026-12-19T19:08:40.024Z",
+      "live_at": "2026-12-19T19:08:43.703Z",
+      "received_to_live_ms": 3679,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": 8,
+        "build": 3195,
+        "gate": 218,
+        "deploy": 258,
+        "report": null
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 172
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "adfe6be34ddb3636c32ea5818dbbf02a8bbd5cd3"
+    },
+    {
+      "order_id": "larkspur-order-1",
+      "run_id": "01a2900f-4412-7375-9ab7-731e3eaedbe5",
+      "product_id": "larkspur-pantry-3e6354",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-19T20:47:30.401Z",
+      "live_at": "2026-12-19T20:47:43.295Z",
+      "received_to_live_ms": 12894,
+      "reported_at": "2026-12-19T20:48:19.936Z",
+      "received_to_reported_ms": 49535,
+      "stage_ms": {
+        "discover": 22,
+        "build": 6747,
+        "gate": 5866,
+        "deploy": 259,
+        "report": 36641
+      },
+      "gate": {
+        "tests": 37,
+        "pass": 37,
+        "fail": 0,
+        "duration_ms": 5769
+      },
+      "questions": 46,
+      "version": "1.0.0",
+      "commit": "490b69558341c34eb0974594cbceb27f01af117a"
+    },
+    {
+      "order_id": "larkspur-change-1",
+      "run_id": "01a2900f-4412-7375-9ab7-731e3eaedbe5",
+      "product_id": "larkspur-pantry-3e6354",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-19T21:05:05.009Z",
+      "live_at": "2026-12-19T21:05:13.638Z",
+      "received_to_live_ms": 8629,
+      "reported_at": "2026-12-19T21:05:16.722Z",
+      "received_to_reported_ms": 11713,
+      "stage_ms": {
+        "discover": 8,
+        "build": 2581,
+        "gate": 5781,
+        "deploy": 259,
+        "report": 3084
+      },
+      "gate": {
+        "tests": 37,
+        "pass": 37,
+        "fail": 0,
+        "duration_ms": 5737
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "ba86d5b6ae939418c5f62e39d27114a4ef67f468"
     }
   ],
   "runs": [
@@ -1220,7 +1332,7 @@
       "products": [
         "larkspur-pantry-e13d67"
       ],
-      "submitted": "Final 1: Larkspur Pantry",
+      "submitted": null,
       "deliveries": 349,
       "handled": 320,
       "deferred": 29,
@@ -1352,6 +1464,52 @@
         "mean": 8939
       },
       "file": "deliveries/01a28f91-c5c2-774d-ba12-5bafd915d547.csv"
+    },
+    {
+      "run_id": "01a28fb4-6d12-74b2-b8b3-f3e52daf75e4",
+      "products": [
+        "contract-check-shop-0b954d"
+      ],
+      "submitted": null,
+      "deliveries": 3,
+      "handled": 2,
+      "deferred": 1,
+      "rejected": 0,
+      "repeated_calls": 0,
+      "by_version": {
+        "1.0.0": 2,
+        "1.1.0": 1
+      },
+      "latency_ms": {
+        "p50": 5525,
+        "p95": 15009,
+        "max": 15009,
+        "mean": 6847
+      },
+      "file": "deliveries/01a28fb4-6d12-74b2-b8b3-f3e52daf75e4.csv"
+    },
+    {
+      "run_id": "01a2900f-4412-7375-9ab7-731e3eaedbe5",
+      "products": [
+        "larkspur-pantry-3e6354"
+      ],
+      "submitted": "Final 1: Larkspur Pantry",
+      "deliveries": 349,
+      "handled": 339,
+      "deferred": 10,
+      "rejected": 0,
+      "repeated_calls": 0,
+      "by_version": {
+        "1.0.0": 163,
+        "1.1.0": 186
+      },
+      "latency_ms": {
+        "p50": 1718,
+        "p95": 6228,
+        "max": 15018,
+        "mean": 2242
+      },
+      "file": "deliveries/01a2900f-4412-7375-9ab7-731e3eaedbe5.csv"
     }
   ],
   "models": [

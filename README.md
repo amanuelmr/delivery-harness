@@ -2,7 +2,7 @@
 
 A verified delivery harness for Sim Hours (TRP2 Week 2). It serves the **Factory contract v1** front door. It takes an order, asks the client's people what they need, builds and releases the app, serves live traffic, and ships a change order without stopping traffic.
 
-Results on Sim Hours (`results/simhours-runs.md`): Factory contract check 100. Halden Trail 53, 91, 94, then 100 (submitted). Larkspur Pantry, Friday's client: 57, 92, then 98 (best run); one run lost its order and one fell to 87 during a Sim Hours outage.
+Results on Sim Hours (`results/simhours-runs.md`): Factory contract check 100. Halden Trail 53, 91, 94, then 100 (submitted). Larkspur Pantry, Friday's client: 57, 92, 98, then 98 again in run `01a2900f` (submitted); one run lost its order, and two scored 87 and 94 during Sim Hours outages.
 
 Records: [DESIGN.md](DESIGN.md), [RELEASES.md](RELEASES.md), [RESULTS.md](RESULTS.md), [CLAIMS.md](CLAIMS.md), [ledger/](ledger), [conversations/](conversations), [deliveries/](deliveries), [results/](results). Rebuild them with `node scripts/records.ts && python3 scripts/results-tables.py`.
 

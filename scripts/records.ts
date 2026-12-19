@@ -28,7 +28,7 @@ const readJsonl = (p: string) =>
 // The runs submitted for grading (marked in Sim Hours).
 const SUBMITTED: Record<string, string> = {
   '01a27e07-80fb-7144-bb69-5c0ccb2c83a4': 'Interim: Halden Trail',
-  '01a28ee3-eb6e-7458-b364-763d7c72b782': 'Final 1: Larkspur Pantry',
+  '01a2900f-4412-7375-9ab7-731e3eaedbe5': 'Final 1: Larkspur Pantry',
 };
 
 const orders = rows(`SELECT order_id, run_id, kind, product_id, client_name, state, created_at, updated_at, release_json FROM orders WHERE run_id NOT LIKE 'check-run%' ORDER BY created_at`);

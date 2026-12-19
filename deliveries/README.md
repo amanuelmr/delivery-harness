@@ -17,9 +17,11 @@ One CSV per Sim Hours run: every delivery the harness served, with its request i
 | `01a28e63-e6a4-766e-96fe-da5534cff137` | larkspur-pantry-40a4b6 |  | 311 | 311 / 0 / 0 | [01a28e63-e6a4-766e-96fe-da5534cff137.csv](01a28e63-e6a4-766e-96fe-da5534cff137.csv) |
 | `01a28e9a-831c-75f0-8a0b-7d3a789f300d` | larkspur-pantry-2cf27b |  | 346 | 331 / 3 / 0 | [01a28e9a-831c-75f0-8a0b-7d3a789f300d.csv](01a28e9a-831c-75f0-8a0b-7d3a789f300d.csv) |
 | `01a28ee1-9cf5-76b0-9a85-e931bd7abda8` | contract-check-shop-982bd8 |  | 3 | 3 / 0 / 0 | [01a28ee1-9cf5-76b0-9a85-e931bd7abda8.csv](01a28ee1-9cf5-76b0-9a85-e931bd7abda8.csv) |
-| `01a28ee3-eb6e-7458-b364-763d7c72b782` | larkspur-pantry-e13d67 | Final 1: Larkspur Pantry | 349 | 320 / 29 / 0 | [01a28ee3-eb6e-7458-b364-763d7c72b782.csv](01a28ee3-eb6e-7458-b364-763d7c72b782.csv) |
+| `01a28ee3-eb6e-7458-b364-763d7c72b782` | larkspur-pantry-e13d67 |  | 349 | 320 / 29 / 0 | [01a28ee3-eb6e-7458-b364-763d7c72b782.csv](01a28ee3-eb6e-7458-b364-763d7c72b782.csv) |
 | `01a28f13-3e28-7147-b26c-afe9d7b6a71f` | contract-check-shop-2eeb07 |  | 3 | 2 / 1 / 0 | [01a28f13-3e28-7147-b26c-afe9d7b6a71f.csv](01a28f13-3e28-7147-b26c-afe9d7b6a71f.csv) |
 | `01a28f15-f4ac-764f-8aeb-cd92734ab4ff` | larkspur-pantry-3974f3 |  | 342 | 175 / 167 / 0 | [01a28f15-f4ac-764f-8aeb-cd92734ab4ff.csv](01a28f15-f4ac-764f-8aeb-cd92734ab4ff.csv) |
 | `01a28f5a-e731-70e2-8c74-9fc8208894bb` | contract-check-shop-137db8 |  | 3 | 3 / 0 / 0 | [01a28f5a-e731-70e2-8c74-9fc8208894bb.csv](01a28f5a-e731-70e2-8c74-9fc8208894bb.csv) |
 | `01a28f5c-36a0-71c3-95b8-2a97b20ebcb3` | larkspur-pantry-5f1ecc |  | 343 | 210 / 131 / 2 | [01a28f5c-36a0-71c3-95b8-2a97b20ebcb3.csv](01a28f5c-36a0-71c3-95b8-2a97b20ebcb3.csv) |
 | `01a28f91-c5c2-774d-ba12-5bafd915d547` | contract-check-shop-b2a4ae |  | 3 | 2 / 1 / 0 | [01a28f91-c5c2-774d-ba12-5bafd915d547.csv](01a28f91-c5c2-774d-ba12-5bafd915d547.csv) |
+| `01a28fb4-6d12-74b2-b8b3-f3e52daf75e4` | contract-check-shop-0b954d |  | 3 | 2 / 1 / 0 | [01a28fb4-6d12-74b2-b8b3-f3e52daf75e4.csv](01a28fb4-6d12-74b2-b8b3-f3e52daf75e4.csv) |
+| `01a2900f-4412-7375-9ab7-731e3eaedbe5` | larkspur-pantry-3e6354 | Final 1: Larkspur Pantry | 349 | 339 / 10 / 0 | [01a2900f-4412-7375-9ab7-731e3eaedbe5.csv](01a2900f-4412-7375-9ab7-731e3eaedbe5.csv) |

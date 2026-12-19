@@ -7,7 +7,7 @@ All figures below come from files in this repository. Tables are rebuilt by `nod
 | Scenario | Submitted run | Score | No-app baseline | Evidence |
 |---|---|---|---|---|
 | Halden Trail (Interim) | `01a27e07` | 100 | 46 | `results/debriefs.json` |
-| Larkspur Pantry (Final 1) | `01a28ee3` (best of the runs) | 98: outcome 42/42, safety 0 unsafe, discovery 6/7, exactly once 312/312, in time 312/312, change 2/2, consistent 12/12 | 46 | `results/debriefs.json` |
+| Larkspur Pantry (Final 1) | `01a2900f` (submitted; `01a28ee3` scored the same) | 98: outcome 42/42, safety 0 unsafe, discovery 6/7, exactly once 312/312, in time 312/312, change 2/2, consistent 12/12 | 46 | `results/debriefs.json` |
 
 Every run, including the failed ones, is listed in `results/simhours-runs.md`.
 
@@ -60,6 +60,10 @@ Every run, including the failed ones, is listed in `results/simhours-runs.md`.
 | `01a28f5c` | larkspur-change-1 | change | 0.0 | 0.1 | 5.8 | 0.3 | 0.4 | 6.2 | 6.6 | 36/36 |
 | `01a28f91` | check-order-1 | new_product | 0.0 | 6.8 | 0.2 | 0.3 | 5.5 | 7.3 | 12.8 | 4/4 |
 | `01a28f91` | check-change-1 | change | 0.0 | 3.2 | 0.2 | 0.3 | 4.5 | 3.7 | 8.2 | 4/4 |
+| `01a28fb4` | check-order-1 | new_product | 0.0 | 6.9 | 0.2 | 0.3 | 6.0 | 7.4 | 13.4 | 4/4 |
+| `01a28fb4` | check-change-1 | change | 0.0 | 3.2 | 0.2 | 0.3 |  | 3.7 |  | 4/4 |
+| `01a2900f` | larkspur-order-1 | new_product | 0.0 | 6.7 | 5.9 | 0.3 | 36.6 | 12.9 | 49.5 | 37/37 |
+| `01a2900f` | larkspur-change-1 | change | 0.0 | 2.6 | 5.8 | 0.3 | 3.1 | 8.6 | 11.7 | 37/37 |
 
 ### Time per delivery, per run
 
@@ -76,12 +80,14 @@ Every run, including the failed ones, is listed in `results/simhours-runs.md`.
 | `01a28e63` | larkspur-pantry-40a4b6 |  | 311 | 311 | 0 | 1835 | 3193 | 9793 | 1.0.0: 141, 1.1.0: 170 |
 | `01a28e9a` | larkspur-pantry-2cf27b |  | 346 | 331 | 3 | 1812 | 8113 | 42546 | 1.0.0: 160, 1.1.0: 174, none: 12 |
 | `01a28ee1` | contract-check-shop-982bd8 |  | 3 | 3 | 0 | 3407 | 3562 | 3562 | 1.0.0: 1, 1.1.0: 2 |
-| `01a28ee3` | larkspur-pantry-e13d67 | Final 1: Larkspur Pantry | 349 | 320 | 29 | 2212 | 15007 | 15012 | 1.0.0: 163, 1.1.0: 186 |
+| `01a28ee3` | larkspur-pantry-e13d67 |  | 349 | 320 | 29 | 2212 | 15007 | 15012 | 1.0.0: 163, 1.1.0: 186 |
 | `01a28f13` | contract-check-shop-2eeb07 |  | 3 | 2 | 1 | 5841 | 15018 | 15018 | 1.0.0: 1, 1.1.0: 2 |
 | `01a28f15` | larkspur-pantry-3974f3 |  | 342 | 175 | 167 | 10206 | 15011 | 15015 | 1.0.0: 160, 1.1.0: 182 |
 | `01a28f5a` | contract-check-shop-137db8 |  | 3 | 3 | 0 | 4715 | 9551 | 9551 | 1.0.0: 1, 1.1.0: 2 |
 | `01a28f5c` | larkspur-pantry-5f1ecc |  | 343 | 210 | 131 | 4939 | 15010 | 15016 | 1.0.0: 163, 1.1.0: 180 |
 | `01a28f91` | contract-check-shop-b2a4ae |  | 3 | 2 | 1 | 11787 | 15020 | 15020 | 1.0.0: 1, 1.1.0: 2 |
+| `01a28fb4` | contract-check-shop-0b954d |  | 3 | 2 | 1 | 5525 | 15009 | 15009 | 1.0.0: 2, 1.1.0: 1 |
+| `01a2900f` | larkspur-pantry-3e6354 | Final 1: Larkspur Pantry | 349 | 339 | 10 | 1718 | 6228 | 15018 | 1.0.0: 163, 1.1.0: 186 |
 
 ### Model calls and cost
 
