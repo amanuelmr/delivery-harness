@@ -51,6 +51,8 @@ The image serves the front door on `$PORT` and keeps its working files in `SIMHO
 npm run typecheck
 npm test                       # policy rules, engine, discovery, status mapping, envelope handling
 npm run smoke                  # front door: auth, idempotency, dedupe, version switch under traffic
+npm run lock-checks            # examiner step: lock the gate's checks, write checks/COVERAGE.md
+npm run planted-bugs           # break each rule in a scratch copy, record what the gate catches
 npm run e2e                    # full flow on a fake Sim Hours world over HTTPS
 E2E_TRANSPORT=relay npm run e2e   # the same over a fake relay
 ```
@@ -76,6 +78,8 @@ E2E_TRANSPORT=relay npm run e2e   # the same over a fake relay
 | `src/traffic.ts` | delivery dedupe and routing to the live version |
 | `src/versions.ts` | version registry, health checks, blue-green switch, drain |
 | `src/db.ts` | SQLite store (`node:sqlite`) |
+| `src/checks.ts` | the gate's guards: checks must match `checks/lock.json`, every mold rule must have a check |
+| `checks/` | `lock.json`, `COVERAGE.md` (rule → checks), `PLANTED-BUGS.md` (what the gate catches) |
 | `src/github-app.ts` | the harness's GitHub identity: App JWT, installation token, product repository and issue creation |
 | `engine/` | app runtime: world client (envelope, retries, status mapping), exactly-once effects, approvals, model extraction |
 | `products/halden-trail/` | refund desk: `rules.ts` (policy as pure code), `policy.v1/v2.json`, `extract.ts`, `adapter.ts`, `reply.ts`, `MOLD.md` |

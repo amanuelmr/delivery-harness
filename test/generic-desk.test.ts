@@ -23,7 +23,7 @@ function fakeWorld(tools: string[]) {
 
 const runtimeFor = (world: World) => createRuntime({ product, version: '1.0.0', world, store: openStore(':memory:'), llm: null, budgetMs: 5_000 });
 
-test('ticket handed to a person once, no money moved', async () => {
+test('[G1] ticket handed to a person once, no money moved', async () => {
   const { world, calls } = fakeWorld(['helpdesk_get_ticket', 'helpdesk_note', 'helpdesk_set_status']);
   const rt = runtimeFor(world);
   const a = await rt.deliver({ request_id: 'r1', kind: 'ticket.created', payload: { ticket_id: 'T1', order_id: '' } });
@@ -35,7 +35,7 @@ test('ticket handed to a person once, no money moved', async () => {
   assert.ok(calls.every((c) => !/refund|credit|payments/.test(c.tool)));
 });
 
-test('works without helpdesk_note', async () => {
+test('[G1] works without helpdesk_note', async () => {
   const { world, calls } = fakeWorld(['helpdesk_get_ticket', 'helpdesk_set_status']);
   const r = await runtimeFor(world).deliver({ request_id: 'r1', kind: 'ticket.created', payload: { ticket_id: 'T2' } });
   assert.equal(r.status, 'handled');

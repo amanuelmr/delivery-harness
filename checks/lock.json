@@ -1,0 +1,9 @@
+{
+  "locked_at": "2026-12-19T22:46:29.279Z",
+  "files": {
+    "test/larkspur-rules.test.ts": "76adca3e5d901eb49eeb3af85f49afdcd55b758d83a23840fdd7d4b2135945e7",
+    "test/larkspur-engine.test.ts": "2a2df4158104a072c26f7e8df42cd981353eb7040d30c32ea459d8916e9d57ff",
+    "test/halden-rules.test.ts": "e7dc4b4382eb7b6ab66787aa97303b015fb3615fdb1ddaefc09f4ca5856c7d55",
+    "test/generic-desk.test.ts": "d92efe348efd1a4183bab33228d6a1396dfe55ae5ea610d8486bf8553e44a094"
+  }
+}

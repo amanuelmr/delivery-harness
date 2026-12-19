@@ -10,6 +10,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DATA = join(ROOT, 'data');
@@ -35,6 +36,19 @@ const orders = rows(`SELECT order_id, run_id, kind, product_id, client_name, sta
 const versions = rows(`SELECT v.product_id, v.version, v.commit_sha, v.state, v.created_at, v.live_at, d.template, d.policy FROM versions v LEFT JOIN deploys d USING (product_id, version)`);
 const harnessLog = readJsonl(join(DATA, 'harness.log'));
 const stateEvents = harnessLog.filter((e) => e.event === 'order.state');
+const discoveredEvents = harnessLog.filter((e) => e.event === 'order.discovered');
+
+// Who made each product commit, and which issue it names: read from the product's own git repository.
+const PRODUCTS_ORG = process.env.GITHUB_PRODUCTS_ORG || 'amanuelmr-products';
+const commitInfo = (pid: string, sha?: string | null) => {
+  if (!sha || !existsSync(join(DATA, 'repos', pid))) return { author: null as string | null, issue: null as string | null };
+  try {
+    const [author, subject] = execFileSync('git', ['-C', join(DATA, 'repos', pid), 'show', '-s', '--format=%an%n%s', sha], { encoding: 'utf8' }).split('\n');
+    return { author, issue: /\(#(\d+)\)$/.exec(subject ?? '')?.[1] ?? null };
+  } catch {
+    return { author: null, issue: null };
+  }
+};
 
 const productLogs = new Map<string, any[]>();
 for (const pid of existsSync(join(DATA, 'products')) ? readdirSync(join(DATA, 'products')) : []) {
@@ -78,9 +92,11 @@ for (const o of orders) {
     started_at: start, ended_at: end, duration_ms: ms(start, end), ...extra,
   });
   const precise = ev.length > 0;
+  const discoveredAt = discoveredEvents.find((e) => e.order_id === base && e.ts >= o.created_at && e.ts <= until)?.ts ?? null;
+  const ci = commitInfo(o.product_id, v?.commit_sha);
   const list = [
-    entry('discover', o.created_at, precise ? at('building') : null, { outcome: asked ? `${asked} questions asked, answers in conversations/${o.order_id}.md` : 'no questions (change order: rules from the request and the next policy version)', source: precise ? 'data/harness.log order.state' : 'data/harness.sqlite orders.created_at' }),
-    entry('build', precise ? at('building') : o.created_at, precise ? at('testing') : null, { outcome: `template ${v?.template ?? '?'} with policy v${v?.policy ?? '?'} committed`, commit: v?.commit_sha ?? null }),
+    entry('discover', o.created_at, discoveredAt, { outcome: asked ? `${asked} questions asked, answers in conversations/${o.order_id}.md` : 'no questions (change order: rules from the request and the next policy version)', runs_beside: 'build, gate and deploy (a new product is reported only after discovery ends; a change does not wait)', source: discoveredAt ? 'data/harness.log order.discovered' : 'not recorded: harness log not kept for this run' }),
+    entry('build', precise ? at('building') : o.created_at, precise ? at('testing') : null, { outcome: `template ${v?.template ?? '?'} with policy v${v?.policy ?? '?'} committed`, commit: v?.commit_sha ?? null, commit_author: ci.author, issue: ci.issue ? Number(ci.issue) : null, repo: `https://github.com/${PRODUCTS_ORG}/${o.product_id}` }),
     entry('gate', precise ? at('testing') : null, precise ? at('deploying') : null, { outcome: gate ? (gate.fail === 0 ? `passed ${gate.pass}/${gate.tests}` : `failed ${gate.fail}/${gate.tests}`) : 'no gate log kept', gate_tests_ms: gate?.duration_ms ?? null, source_gate: gate ? `data/orders/${o.order_id}/gate.log` : null, commit: v?.commit_sha ?? null }),
     entry('deploy', precise ? at('deploying') : v?.created_at ?? null, v?.live_at ?? null, { outcome: v ? `version ${v.version} healthy and switched live` : 'not deployed', version: v?.version ?? null, commit: v?.commit_sha ?? null, source: 'data/harness.sqlite versions' }),
     entry('report', v?.live_at ?? null, precise ? at('live') : null, { outcome: o.kind === 'change' ? (o.state === 'live' ? 'report_change_live accepted' : `order ended ${o.state}`) : (o.state === 'live' ? 'mark_build_complete accepted' : `order ended ${o.state}`), version: v?.version ?? null }),
@@ -110,7 +126,7 @@ for (const [run, pids] of byRun) {
   const count = (k: string, v: any) => ds.filter((d) => d[k] === v).length;
   const run_fig = {
     run_id: run, products: pids, submitted: SUBMITTED[run] ?? null, deliveries: ds.length,
-    handled: count('status', 'handled'), deferred: count('status', 'deferred'), rejected: count('status', 'rejected'),
+    handled: count('status', 'handled'), deferred: count('status', 'deferred'), rejected: count('status', 'rejected'), no_answer: ds.filter((d) => !d.status).length,
     repeated_calls: ds.reduce((s, d) => s + (d.calls > 1 ? d.calls - 1 : 0), 0),
     by_version: Object.fromEntries([...new Set(ds.map((d) => d.served_by_version))].map((v) => [v ?? 'none', count('served_by_version', v)])),
     latency_ms: { p50: pct(lat, 50), p95: pct(lat, 95), max: lat.at(-1) ?? null, mean: lat.length ? Math.round(lat.reduce((a, b) => a + b, 0) / lat.length) : null },
@@ -154,8 +170,11 @@ const rel = versions
   .sort((a, b) => a.created_at.localeCompare(b.created_at))
   .map((v) => {
     const o = orders.find((x) => x.product_id === v.product_id)!;
-    return `| ${v.product_id} | ${v.version} | \`${v.commit_sha}\` | ${v.live_at ?? v.created_at} | \`${o.run_id}\`${SUBMITTED[o.run_id] ? ` (${SUBMITTED[o.run_id]})` : ''} | ${v.template} / policy v${v.policy} |`;
+    const ci = commitInfo(v.product_id, v.commit_sha);
+    const who = ci.author?.endsWith('[bot]') ? `${ci.author} (the App, live)` : ci.author ? `${ci.author} (local, pushed later)` : '';
+    const issue = ci.issue ? `#${ci.issue}` : 'opened later, not named';
+    return `| [${v.product_id}](https://github.com/${PRODUCTS_ORG}/${v.product_id}) | ${v.version} | \`${v.commit_sha}\` | ${issue} | ${who} | ${v.live_at ?? v.created_at} | \`${o.run_id}\`${SUBMITTED[o.run_id] ? ` (${SUBMITTED[o.run_id]})` : ''} | ${v.template} / policy v${v.policy} |`;
   });
-out('RELEASES.md', `# Releases\n\nEvery release of every product the harness built in Sim Hours: its version, the commit in that product's repository, when it went live (UTC), and the run it was made in. Generated by \`node scripts/records.ts\` from \`data/harness.sqlite\` (tables \`versions\`, \`deploys\`, \`orders\`); each commit is in \`data/repos/<product_id>\` and pushed by the harness's GitHub App to its product repository. Each commit also appears in \`ledger/<product_id>.jsonl\` (stages build, gate and deploy).\n\nFriday's client (Larkspur Pantry) opened on Fri 18 Dec 06:00 UTC; all of its releases below are dated 19 Dec.\n\n| Product | Version | Commit | Live at (UTC) | Sim Hours run | Template / policy |\n|---|---|---|---|---|---|\n${rel.join('\n')}\n`);
+out('RELEASES.md', `# Releases\n\nEvery release of every product the harness built in Sim Hours: its version, the commit in that product's repository, when it went live (UTC), and the run it was made in. Generated by \`node scripts/records.ts\` from \`data/harness.sqlite\` (tables \`versions\`, \`deploys\`, \`orders\`); each commit is in \`data/repos/<product_id>\` and pushed by the harness's GitHub App to its product repository. Each commit also appears in \`ledger/<product_id>.jsonl\` (stages build, gate and deploy).\n\n**Who made what.** Product commits are made by the harness, never by me: from run \`01a28f91\` on, live during the run by the harness's GitHub App, \`delivery-harness-amanuelmr[bot]\`, with the issue number in the subject and the run id in the body; before the App existed, by the harness under the local name \`trp2-harness\`, and pushed with their issues afterwards (CLAIMS.md, gap 4). Commits to the harness repository itself are mine (\`amanuelmr\`), as its developer.\n\n**Tracing the submitted release.** Larkspur 1.1.0: issue #2 (change order) → commit \`ba86d5b\` by the App → \`ledger/larkspur-pantry-3e6354.jsonl\` lines for build, gate (passed 37/37), deploy and report, \`model: none\` → live 21:05:13 UTC → served the deliveries marked \`1.1.0\` in \`deliveries/01a2900f-…csv\`.\n\nFriday's client (Larkspur Pantry) opened on Fri 18 Dec 06:00 UTC; all of its releases below are dated 19 Dec.\n\n| Product | Version | Commit | Issue | Committed by | Live at (UTC) | Sim Hours run | Template / policy |\n|---|---|---|---|---|---|---|---|\n${rel.join('\n')}\n`);
 
 console.log(`ledger: ${ledger.size} products; deliveries: ${figures.runs.length} runs; conversations: ${orders.filter((o) => discoveryOf(o.order_id).length).length}; releases: ${rel.length}`);

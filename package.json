@@ -15,7 +15,9 @@
     "test": "node --test test/*.test.ts",
     "e2e": "node scripts/e2e.ts",
     "push-products": "node --env-file-if-exists=.env scripts/push-products.ts",
-    "app:halden": "node --env-file-if-exists=.env products/halden-trail/main.ts"
+    "app:halden": "node --env-file-if-exists=.env products/halden-trail/main.ts",
+    "lock-checks": "node scripts/lock-checks.ts",
+    "planted-bugs": "node scripts/planted-bugs.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

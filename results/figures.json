@@ -411,7 +411,7 @@
       "reported_at": "2026-12-19T12:57:53.359Z",
       "received_to_reported_ms": 5272,
       "stage_ms": {
-        "discover": 11,
+        "discover": 4933,
         "build": 148,
         "gate": 303,
         "deploy": 257,
@@ -439,7 +439,7 @@
       "reported_at": "2026-12-19T12:58:04.181Z",
       "received_to_reported_ms": 1682,
       "stage_ms": {
-        "discover": 6,
+        "discover": 3813,
         "build": 110,
         "gate": 205,
         "deploy": 259,
@@ -467,7 +467,7 @@
       "reported_at": "2026-12-19T13:01:31.045Z",
       "received_to_reported_ms": 47873,
       "stage_ms": {
-        "discover": 8,
+        "discover": 44712,
         "build": 135,
         "gate": 241,
         "deploy": 259,
@@ -495,7 +495,7 @@
       "reported_at": "2026-12-19T13:18:24.530Z",
       "received_to_reported_ms": 10740,
       "stage_ms": {
-        "discover": 11,
+        "discover": 13696,
         "build": 118,
         "gate": 314,
         "deploy": 259,
@@ -523,7 +523,7 @@
       "reported_at": "2026-12-19T14:02:42.016Z",
       "received_to_reported_ms": 134876,
       "stage_ms": {
-        "discover": 9,
+        "discover": 132524,
         "build": 153,
         "gate": 1189,
         "deploy": 266,
@@ -551,7 +551,7 @@
       "reported_at": "2026-12-19T14:19:30.890Z",
       "received_to_reported_ms": 1822,
       "stage_ms": {
-        "discover": 7,
+        "discover": 5148,
         "build": 124,
         "gate": 1148,
         "deploy": 263,
@@ -579,7 +579,7 @@
       "reported_at": "2026-12-19T15:18:08.844Z",
       "received_to_reported_ms": 6395,
       "stage_ms": {
-        "discover": 11,
+        "discover": 5991,
         "build": 126,
         "gate": 210,
         "deploy": 261,
@@ -607,7 +607,7 @@
       "reported_at": "2026-12-19T15:18:19.999Z",
       "received_to_reported_ms": 1326,
       "stage_ms": {
-        "discover": 7,
+        "discover": 3727,
         "build": 98,
         "gate": 191,
         "deploy": 258,
@@ -635,7 +635,7 @@
       "reported_at": "2026-12-19T15:23:28.045Z",
       "received_to_reported_ms": 175874,
       "stage_ms": {
-        "discover": 9,
+        "discover": 173275,
         "build": 124,
         "gate": 5753,
         "deploy": 260,
@@ -663,7 +663,7 @@
       "reported_at": "2026-12-19T15:40:20.684Z",
       "received_to_reported_ms": 7736,
       "stage_ms": {
-        "discover": 7,
+        "discover": 10522,
         "build": 125,
         "gate": 5807,
         "deploy": 260,
@@ -691,7 +691,7 @@
       "reported_at": "2026-12-19T16:12:26.142Z",
       "received_to_reported_ms": 11661,
       "stage_ms": {
-        "discover": 12,
+        "discover": 10583,
         "build": 159,
         "gate": 242,
         "deploy": 257,
@@ -719,7 +719,7 @@
       "reported_at": "2026-12-19T16:12:38.038Z",
       "received_to_reported_ms": 2203,
       "stage_ms": {
-        "discover": 7,
+        "discover": 8195,
         "build": 108,
         "gate": 205,
         "deploy": 262,
@@ -747,7 +747,7 @@
       "reported_at": "2026-12-19T16:16:33.009Z",
       "received_to_reported_ms": 78775,
       "stage_ms": {
-        "discover": 12,
+        "discover": 75796,
         "build": 163,
         "gate": 5803,
         "deploy": 276,
@@ -775,7 +775,7 @@
       "reported_at": "2026-12-19T17:50:35.886Z",
       "received_to_reported_ms": 4453160,
       "stage_ms": {
-        "discover": 6,
+        "discover": 1739420,
         "build": 139,
         "gate": 5812,
         "deploy": 265,
@@ -803,7 +803,7 @@
       "reported_at": "2026-12-19T17:30:48.746Z",
       "received_to_reported_ms": 18835,
       "stage_ms": {
-        "discover": 8,
+        "discover": 17844,
         "build": 140,
         "gate": 249,
         "deploy": 261,
@@ -831,7 +831,7 @@
       "reported_at": "2026-12-19T17:31:01.656Z",
       "received_to_reported_ms": 2707,
       "stage_ms": {
-        "discover": 14,
+        "discover": 5519,
         "build": 113,
         "gate": 203,
         "deploy": 260,
@@ -859,7 +859,7 @@
       "reported_at": "2026-12-19T17:33:26.900Z",
       "received_to_reported_ms": 89828,
       "stage_ms": {
-        "discover": 6,
+        "discover": 86751,
         "build": 163,
         "gate": 5769,
         "deploy": 261,
@@ -887,7 +887,7 @@
       "reported_at": "2026-12-19T17:50:35.886Z",
       "received_to_reported_ms": 6608,
       "stage_ms": {
-        "discover": 6,
+        "discover": 8828,
         "build": 109,
         "gate": 5797,
         "deploy": 259,
@@ -915,7 +915,7 @@
       "reported_at": "2026-12-19T18:30:46.534Z",
       "received_to_reported_ms": 12803,
       "stage_ms": {
-        "discover": 9,
+        "discover": 10766,
         "build": 6812,
         "gate": 230,
         "deploy": 261,
@@ -943,7 +943,7 @@
       "reported_at": "2026-12-19T18:31:21.191Z",
       "received_to_reported_ms": 8205,
       "stage_ms": {
-        "discover": 7,
+        "discover": 7991,
         "build": 3205,
         "gate": 208,
         "deploy": 260,
@@ -971,7 +971,7 @@
       "reported_at": "2026-12-19T19:08:30.802Z",
       "received_to_reported_ms": 13432,
       "stage_ms": {
-        "discover": 12,
+        "discover": 9129,
         "build": 6889,
         "gate": 231,
         "deploy": 260,
@@ -999,7 +999,7 @@
       "reported_at": null,
       "received_to_reported_ms": null,
       "stage_ms": {
-        "discover": 8,
+        "discover": 24962,
         "build": 3195,
         "gate": 218,
         "deploy": 258,
@@ -1027,7 +1027,7 @@
       "reported_at": "2026-12-19T20:48:19.936Z",
       "received_to_reported_ms": 49535,
       "stage_ms": {
-        "discover": 22,
+        "discover": 47184,
         "build": 6747,
         "gate": 5866,
         "deploy": 259,
@@ -1055,7 +1055,7 @@
       "reported_at": "2026-12-19T21:05:16.722Z",
       "received_to_reported_ms": 11713,
       "stage_ms": {
-        "discover": 8,
+        "discover": 9684,
         "build": 2581,
         "gate": 5781,
         "deploy": 259,
@@ -1083,6 +1083,7 @@
       "handled": 0,
       "deferred": 2,
       "rejected": 1,
+      "no_answer": 0,
       "repeated_calls": 1,
       "by_version": {
         "1.0.0": 1,
@@ -1106,6 +1107,7 @@
       "handled": 3,
       "deferred": 0,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 1,
       "by_version": {
         "1.0.0": 1,
@@ -1129,6 +1131,7 @@
       "handled": 50,
       "deferred": 1,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 24,
@@ -1152,6 +1155,7 @@
       "handled": 67,
       "deferred": 5,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 1,
       "by_version": {
         "1.0.0": 35,
@@ -1175,6 +1179,7 @@
       "handled": 67,
       "deferred": 5,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 1,
       "by_version": {
         "1.0.0": 35,
@@ -1198,6 +1203,7 @@
       "handled": 67,
       "deferred": 5,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 3,
       "by_version": {
         "1.0.0": 35,
@@ -1221,6 +1227,7 @@
       "handled": 3,
       "deferred": 0,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 1,
       "by_version": {
         "1.0.0": 1,
@@ -1244,6 +1251,7 @@
       "handled": 3,
       "deferred": 0,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 1,
@@ -1267,6 +1275,7 @@
       "handled": 311,
       "deferred": 0,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 141,
@@ -1290,6 +1299,7 @@
       "handled": 331,
       "deferred": 3,
       "rejected": 0,
+      "no_answer": 12,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 160,
@@ -1314,6 +1324,7 @@
       "handled": 3,
       "deferred": 0,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 1,
@@ -1337,6 +1348,7 @@
       "handled": 320,
       "deferred": 29,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 2,
       "by_version": {
         "1.0.0": 163,
@@ -1360,6 +1372,7 @@
       "handled": 2,
       "deferred": 1,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 1,
@@ -1383,6 +1396,7 @@
       "handled": 175,
       "deferred": 167,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 7,
       "by_version": {
         "1.0.0": 160,
@@ -1406,6 +1420,7 @@
       "handled": 3,
       "deferred": 0,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 1,
@@ -1429,6 +1444,7 @@
       "handled": 210,
       "deferred": 131,
       "rejected": 2,
+      "no_answer": 0,
       "repeated_calls": 3,
       "by_version": {
         "1.0.0": 163,
@@ -1452,6 +1468,7 @@
       "handled": 2,
       "deferred": 1,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 1,
@@ -1475,6 +1492,7 @@
       "handled": 2,
       "deferred": 1,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 2,
@@ -1498,6 +1516,7 @@
       "handled": 339,
       "deferred": 10,
       "rejected": 0,
+      "no_answer": 0,
       "repeated_calls": 0,
       "by_version": {
         "1.0.0": 163,

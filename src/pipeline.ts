@@ -20,6 +20,7 @@ import { log } from './log.ts';
 import { getOrder, updateOrder, setPipeline, type OrderRow, type World as OrderWorld } from './orders.ts';
 import { registerVersion, waitHealthy, switchLive, getProduct, getVersion, checkHealth, waitDrained, markStopped, listVersions } from './versions.ts';
 import { McpWorld, withRetry } from '../engine/world.ts';
+import { guardChecks, readLock, rulesOf } from './checks.ts';
 import { githubApp, githubAppConfig, type GithubApp } from './github-app.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -48,6 +49,7 @@ interface Template {
   id: string;
   entry: string; // relative to ROOT
   gate: string[]; // test files that must pass before a version goes live
+  rules: { mold?: string; ids?: string[] }; // the client's rules; each must be named by a gate check
   policies: string[]; // available policy versions, ascending
   matches: (order: OrderRow) => boolean;
 }
@@ -64,6 +66,7 @@ const TEMPLATES: Template[] = [
     id: 'halden-trail',
     entry: 'products/halden-trail/main.ts',
     gate: ['test/halden-rules.test.ts'],
+    rules: { ids: ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12'] }, // policy.v1.json: "rules R1-R12"
     policies: policiesOf('products/halden-trail'),
     // Only Halden Trail: another shop that mentions refunds (e.g. Friday's client) must not get Halden's rules.
     matches: (o) => /halden/i.test(`${o.client_name ?? ''} ${o.request_text}`),
@@ -72,6 +75,7 @@ const TEMPLATES: Template[] = [
     id: 'larkspur-pantry',
     entry: 'products/larkspur-pantry/main.ts',
     gate: ['test/larkspur-rules.test.ts', 'test/larkspur-engine.test.ts'],
+    rules: { mold: 'products/larkspur-pantry/MOLD.md' },
     policies: policiesOf('products/larkspur-pantry'),
     matches: (o) => /larkspur/i.test(`${o.client_name ?? ''} ${o.request_text}`),
   },
@@ -80,6 +84,7 @@ const TEMPLATES: Template[] = [
     id: 'generic-desk',
     entry: 'products/generic-desk/main.ts',
     gate: ['test/generic-desk.test.ts'],
+    rules: { ids: ['G1'] }, // G1: every ticket goes to a person, no money moves
     policies: ['1'],
     matches: () => true,
   },
@@ -317,7 +322,19 @@ export async function pushProductHistory(productId: string): Promise<{ pushed: b
 
 const dirOf = (entry: string) => entry.split('/').slice(0, -1).join('/');
 
-function runGate(files: string[]): Promise<{ ok: boolean; output: string }> {
+/**
+ * The gate. First its guards (src/checks.ts): the check files must match checks/lock.json, and every rule of the
+ * client's mold must be named by a check. Then the checks run. A version that fails never starts, so traffic
+ * stays on the live version.
+ */
+function runGate(t: Pick<Template, 'gate' | 'rules'>): Promise<{ ok: boolean; output: string }> {
+  const files = t.gate;
+  const guard = guardChecks(ROOT, files, rulesOf(ROOT, t.rules), readLock(ROOT));
+  const head =
+    `guards: lock ${guard.problems.some((p) => /lock|changed|missing/.test(p)) ? 'FAILED' : 'ok'}; rule coverage ` +
+    Object.entries(guard.coverage).map(([id, titles]) => `${id}:${titles.length}`).join(' ') + '\n' +
+    guard.problems.map((p) => `guard failed: ${p}\n`).join('');
+  if (!guard.ok) return Promise.resolve({ ok: false, output: head });
   return new Promise((done) => {
     const child = spawn(process.execPath, ['--test', ...files], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
     let output = '';
@@ -326,7 +343,7 @@ function runGate(files: string[]): Promise<{ ok: boolean; output: string }> {
     const timer = setTimeout(() => child.kill(), 120_000);
     child.on('exit', (code) => {
       clearTimeout(timer);
-      done({ ok: code === 0, output: output.slice(-2000) });
+      done({ ok: code === 0, output: head + output.slice(-2000) });
     });
   });
 }
@@ -681,7 +698,7 @@ async function runOrderNow(order: OrderRow): Promise<void> {
   const { sha, runDir } = buildProductRepo(order.product_id, t, version, policy, order.order_id, order.run_id, issue);
 
   updateOrder(order.order_id, { state: 'testing', stage: `gate: ${t.gate.join(', ')}` });
-  const gate = await runGate(t.gate);
+  const gate = await runGate(t);
   writeFileSync(join(dir, 'gate.log'), gate.output);
   if (!gate.ok) throw new Error(`gate failed; see orders/${order.order_id}/gate.log`);
 

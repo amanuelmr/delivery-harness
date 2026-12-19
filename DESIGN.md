@@ -37,7 +37,9 @@ Each template lists its checks (`gate` in `TEMPLATES`, `src/pipeline.ts`): `test
 
 Money-moving checks run against a fake world that injects 503s, duplicate approval decisions, re-sent tickets and slow calls (`test/larkspur-engine.test.ts`), so each payout path is exercised more than once. **One rule, its check, and what the check misses.** Rule L4 with L3 (MOLD.md: Tomás approves any office refund in #office-orders first; Aoife approves €300.00 or more in #accounts). Code: `products/larkspur-pantry/rules.ts`, where `isOffice` tests the customer id against `office_customer_prefix` and pushes `office_channel`, then the amount test against `refund_approval_from_cents` pushes the accounts channel. Checks: `test/larkspur-rules.test.ts` "LK-4" (299.99, no approval: the line is exactly €300), "LK-5" (office 300.01: `['office-orders', 'accounts']` in that order) and "LK-6" (office 19.00: Tomás only); `test/larkspur-engine.test.ts` "office order over €300" runs it end to end with a duplicate decision and checks one refund. What these checks cannot catch: (a) an office order placed under a customer id without the `office-` prefix goes straight to L3, because office status is read only from the id; (b) the €300 test is per decision, so one customer splitting a claim across two orders (L6 merges only tickets on the same order) gets two refunds under the line; (c) the tests use the policy file's thresholds, so a wrong number copied into `policy.v1.json` would be tested against itself.
 
-**There is no separate examiner and no planted-bug record:** the checks and the templates were written in the same sessions. See CLAIMS.md.
+**Guards before the checks run** (`src/checks.ts`, called first by `runGate`). The check files must match `checks/lock.json`; locking is its own step (`npm run lock-checks`), and the build stage writes only into the product's repository, so a builder cannot change a check without the gate failing. Every rule in the client's mold must be named by a check (`[L3]` at the start of a test title); `checks/COVERAGE.md` shows each rule and its checks. `checks/PLANTED-BUGS.md` breaks one rule at a time in a scratch copy and records whether the gate caught it: 8 of 10 at first, 10 of 10 after two boundary checks were added. The checks, templates and lock are still written by one person (CLAIMS.md, gap 3).
+
+**What the gate does to traffic.** A version is started only after its gate passes. If the gate fails, `runOrder` stops before `deployVersion`: the new version never runs, `switchLive` is never called, and the live pointer stays on the version already serving, so customers see no change.
 
 ## Deployment and the traffic channel
 
@@ -52,6 +54,14 @@ Inside the app (`engine/app.ts`) each money call carries a key built from ticket
 ## How a change goes live
 
 On a change order the pipeline builds the next policy version, gates it, starts it beside the live one, switches traffic once it is healthy, lets the old version drain its in-flight deliveries, stops it, and calls `report_change_live`. Tickets keep the policy they were opened under, and an approval asked under v1 is paid under v1 even when decided after the switch (state is one SQLite file shared across versions). Deliveries during the switch are served by whichever version is live when they arrive; none is dropped (`deliveries/*.csv`, column `served_by_version`).
+
+## One request, end to end
+
+A ticket in the submitted run: Sim Hours puts a `deliver` call in the relay inbox → a poller in `src/relay.ts` takes it and `handle` passes it to `callTool` (`src/tools.ts`) → `deliver` (`src/traffic.ts`) returns the stored answer if this `request_id` was answered before, or joins the same call if it is still running → otherwise `serve` saves the delivery, takes a slot on the live version with `acquireLive` (`src/versions.ts`) and posts it to that version's `/deliver` → inside the app (`engine/app.ts`) the Larkspur desk reads the ticket, decides with `decide` (`rules.ts`) and makes each money call with an idempotency key; if the work passes 15 s the app answers `deferred` and finishes it as a background job → `serve` stores the answer with `served_by_version`, releases the slot, and the relay replies to Sim Hours.
+
+## Who commits where
+
+Three identities, kept apart: commits to the harness repository are mine (`amanuelmr`), as its developer; product commits made live during a run are the harness's GitHub App, `delivery-harness-amanuelmr[bot]`, which authenticates with a JWT signed by the App's private key and exchanges it for an installation token (`src/github-app.ts`), never with my account; product commits from before the App existed were made by the harness locally as `trp2-harness` and pushed later (RELEASES.md shows which is which).
 
 ## Product repositories
 
