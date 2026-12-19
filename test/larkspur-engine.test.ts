@@ -301,3 +301,22 @@ test('slow world: an approval decision that arrives while slow is still applied 
   assert.equal(world.orders.get('LKO-6')!.refunded, 1900);
   assert.equal(world.tickets.get('LK-6')!.status, 'solved');
 });
+
+test('approval decision that arrives before the approval is stored: kept, deferred, applied once the ticket stores it', async () => {
+  world.order('LKO-6', 18000, 'office-harbour', [{ item: 'office lunch', kind: 'meal', price: '9.50', qty: 16 }]);
+  // Team chat created AP-1 but our request call timed out, and its decision arrives first.
+  const early = await rt.deliver(decided('AP-1', 'approved'));
+  assert.equal(early.status, 'deferred');
+  assert.equal(world.orders.get('LKO-6')!.refunded ?? 0, 0, 'no money before the approval is known');
+  // The ticket's retry asks again (same idempotency key) and stores AP-1.
+  await rt.deliver(world.ticket('LK-6', 'LKO-6', 'Our office order LKO-6 was missing two lunches, 2 x 9.50.', 'office-harbour'));
+  assert.equal([...world.approvals.keys()][0], 'AP-1');
+  store.db.prepare(`UPDATE jobs SET next_at = 0`).run();
+  await rt.runJobs();
+  assert.equal(world.orders.get('LKO-6')!.refunded, 1900, 'paid once the kept decision is applied');
+  assert.equal(world.tickets.get('LK-6')!.status, 'solved');
+  // The same decision again changes nothing.
+  const again = await rt.deliver(decided('AP-1', 'approved'));
+  assert.match(again.summary, /duplicate|already/);
+  assert.equal(world.orders.get('LKO-6')!.refunded, 1900);
+});

@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import type { Ctx, Delivery, Product, Result } from '../../engine/app.ts';
 import { log } from '../../engine/log.ts';
+import { NotYetError } from '../../engine/world.ts';
 import { decide, readTicket, totalOf, type Decision, type Policy } from './rules.ts';
 import { services, toTicket, TOOL_ALIASES, type Services } from './adapter.ts';
 import { replyFor, replyForRejected, approvalReason, eur } from './reply.ts';
@@ -175,10 +176,14 @@ async function onApproval(d: Delivery, ctx: Ctx): Promise<Result> {
   const seen = ctx.store.seenEvent(eventId);
   if (seen !== null) return { status: 'handled', summary: `duplicate approval event ${eventId}; no change (${seen})` };
 
-  const a = approvalId ? ctx.store.getApproval(approvalId) : null;
+  if (!approvalId) return { status: 'rejected', summary: 'approval event without an approval id' };
+  const a = ctx.store.getApproval(approvalId);
   if (!a) {
-    log('larkspur.unknown_approval', { request_id: d.request_id, approval_id: approvalId });
-    return { status: 'rejected', summary: `unknown approval ${approvalId || '(none)'}` };
+    // The decision can arrive before we stored the approval: the request call timed out after team chat
+    // had created it, and the ticket's retry (same idempotency key, same approval id) has not run yet.
+    // Keep the decision: the engine answers `deferred` and retries it until the approval is known.
+    log('larkspur.approval_not_yet_known', { request_id: d.request_id, approval_id: approvalId });
+    throw new NotYetError(`approval ${approvalId} not stored yet; decision kept and retried`);
   }
   if (a.state === 'done') {
     ctx.store.markEvent(eventId, d.request_id, 'already completed');
