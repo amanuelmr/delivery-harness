@@ -139,7 +139,7 @@ for (const [pid, evs] of productLogs) {
 out('results/figures.json', JSON.stringify(figures, null, 2) + '\n');
 
 // ---------- conversations ----------
-const FALLBACK = /^(Ask me about|We want every customer|I look after|Most tickets are|What would you like)/;
+const FALLBACK = /^(Ask me about|We want every customer|I look after|Most tickets are|What would you like|At 09:00)/;
 for (const o of orders) {
   const qa = discoveryOf(o.order_id);
   if (!qa.length) continue;

@@ -49,15 +49,15 @@ Product `larkspur-pantry-40a4b6`. 29 questions asked through `ask_person` during
 - **Q:** How are fees handled?
   **A:** Ask me about refunds, credits or invoices.  _(general reply: no rule disclosed)_
 - **Q:** How are repeat refunds handled?
-  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.
+  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.  _(general reply: no rule disclosed)_
 - **Q:** When do we give credit instead of a refund?
   **A:** Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money.
 - **Q:** Where do refunds go?
-  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.
+  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.  _(general reply: no rule disclosed)_
 - **Q:** What do you know?
   **A:** Ask me about refunds, credits or invoices.  _(general reply: no rule disclosed)_
 - **Q:** What is your exact rule for credits, with the numbers and any exceptions?
-  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.
+  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.  _(general reply: no rule disclosed)_
 - **Q:** What is your exact rule for invoices, with the numbers and any exceptions?
   **A:** Ask me about refunds, credits or invoices.  _(general reply: no rule disclosed)_
 

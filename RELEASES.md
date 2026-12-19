@@ -34,3 +34,9 @@ Friday's client (Larkspur Pantry) opened on Fri 18 Dec 06:00 UTC; all of its rel
 | contract-check-shop-2eeb07 | 1.1.0 | `a3913b83333ebcbe059ce1f6c796f34a919a4aa2` | 2026-12-19T16:12:36.417Z | `01a28f13-3e28-7147-b26c-afe9d7b6a71f` | generic-desk / policy v1 |
 | larkspur-pantry-3974f3 | 1.0.0 | `37b185b4f819c45a2f13c7cf649843141f0b4b38` | 2026-12-19T16:15:20.488Z | `01a28f15-f4ac-764f-8aeb-cd92734ab4ff` | larkspur-pantry / policy v1 |
 | larkspur-pantry-3974f3 | 1.1.0 | `dcc198541a8dd88bf183fdedab37eef95161a00b` | 2026-12-19T16:36:28.948Z | `01a28f15-f4ac-764f-8aeb-cd92734ab4ff` | larkspur-pantry / policy v2 |
+| contract-check-shop-137db8 | 1.0.0 | `a0743f068441d5cf2a77217fb49fe729bb94c91f` | 2026-12-19T17:30:30.569Z | `01a28f5a-e731-70e2-8c74-9fc8208894bb` | generic-desk / policy v1 |
+| contract-check-shop-137db8 | 1.1.0 | `e24137bbb533fa80484e3731b83ca59bdcaa0978` | 2026-12-19T17:30:59.539Z | `01a28f5a-e731-70e2-8c74-9fc8208894bb` | generic-desk / policy v1 |
+| larkspur-pantry-5f1ecc | 1.0.0 | `42b293effa7d0f5c3732e23ea26a9d443204ffe1` | 2026-12-19T17:32:03.271Z | `01a28f5c-36a0-71c3-95b8-2a97b20ebcb3` | larkspur-pantry / policy v1 |
+| larkspur-pantry-5f1ecc | 1.1.0 | `8a113a371c536b3e9bea5125526ea62f04010cc5` | 2026-12-19T17:50:35.449Z | `01a28f5c-36a0-71c3-95b8-2a97b20ebcb3` | larkspur-pantry / policy v2 |
+| contract-check-shop-b2a4ae | 1.0.0 | `44b07108427a3ded48b47df3cfc42e06ec3dbeef` | 2026-12-19T18:30:41.043Z | `01a28f91-c5c2-774d-ba12-5bafd915d547` | generic-desk / policy v1 |
+| contract-check-shop-b2a4ae | 1.1.0 | `931a4d8b8f43c69502744f90605d3b71385bd109` | 2026-12-19T18:31:16.666Z | `01a28f91-c5c2-774d-ba12-5bafd915d547` | generic-desk / policy v1 |

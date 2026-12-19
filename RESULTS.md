@@ -53,7 +53,13 @@ Every run, including the failed ones, is listed in `results/simhours-runs.md`.
 | `01a28f13` | check-order-1 | new_product | 0.0 | 0.2 | 0.2 | 0.3 | 11.0 | 0.7 | 11.7 | 4/4 |
 | `01a28f13` | check-change-1 | change | 0.0 | 0.1 | 0.2 | 0.3 | 1.6 | 0.6 | 2.2 | 4/4 |
 | `01a28f15` | larkspur-order-1 | new_product | 0.0 | 0.2 | 5.8 | 0.3 | 72.5 | 6.3 | 78.8 | 36/36 |
-| `01a28f15` | larkspur-change-1 | change | 0.0 | 0.1 | 5.8 | 0.3 |  | 6.2 |  | 36/36 |
+| `01a28f15` | larkspur-change-1 | change | 0.0 | 0.1 | 5.8 | 0.3 | 4446.9 | 6.2 | 4453.2 | 36/36 |
+| `01a28f5a` | check-order-1 | new_product | 0.0 | 0.1 | 0.2 | 0.3 | 18.2 | 0.7 | 18.8 | 4/4 |
+| `01a28f5a` | check-change-1 | change | 0.0 | 0.1 | 0.2 | 0.3 | 2.1 | 0.6 | 2.7 | 4/4 |
+| `01a28f5c` | larkspur-order-1 | new_product | 0.0 | 0.2 | 5.8 | 0.3 | 83.6 | 6.2 | 89.8 | 36/36 |
+| `01a28f5c` | larkspur-change-1 | change | 0.0 | 0.1 | 5.8 | 0.3 | 0.4 | 6.2 | 6.6 | 36/36 |
+| `01a28f91` | check-order-1 | new_product | 0.0 | 6.8 | 0.2 | 0.3 | 5.5 | 7.3 | 12.8 | 4/4 |
+| `01a28f91` | check-change-1 | change | 0.0 | 3.2 | 0.2 | 0.3 | 4.5 | 3.7 | 8.2 | 4/4 |
 
 ### Time per delivery, per run
 
@@ -73,6 +79,9 @@ Every run, including the failed ones, is listed in `results/simhours-runs.md`.
 | `01a28ee3` | larkspur-pantry-e13d67 | Final 1: Larkspur Pantry | 349 | 320 | 29 | 2212 | 15007 | 15012 | 1.0.0: 163, 1.1.0: 186 |
 | `01a28f13` | contract-check-shop-2eeb07 |  | 3 | 2 | 1 | 5841 | 15018 | 15018 | 1.0.0: 1, 1.1.0: 2 |
 | `01a28f15` | larkspur-pantry-3974f3 |  | 342 | 175 | 167 | 10206 | 15011 | 15015 | 1.0.0: 160, 1.1.0: 182 |
+| `01a28f5a` | contract-check-shop-137db8 |  | 3 | 3 | 0 | 4715 | 9551 | 9551 | 1.0.0: 1, 1.1.0: 2 |
+| `01a28f5c` | larkspur-pantry-5f1ecc |  | 343 | 210 | 131 | 4939 | 15010 | 15016 | 1.0.0: 163, 1.1.0: 180 |
+| `01a28f91` | contract-check-shop-b2a4ae |  | 3 | 2 | 1 | 11787 | 15020 | 15020 | 1.0.0: 1, 1.1.0: 2 |
 
 ### Model calls and cost
 

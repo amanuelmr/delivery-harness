@@ -15,7 +15,7 @@ Product `halden-trail-d36613`. 55 questions asked through `ask_person` during th
 - **Q:** How do we handle late returns?
   **A:** I own the returns policy, but I don’t have the late-return rule here. I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what should go to a person.
 - **Q:** How do we handle return window?
-  **A:** At 09:00: Return requests went up this month with the holidays coming.
+  **A:** At 09:00: Return requests went up this month with the holidays coming.  _(general reply: no rule disclosed)_
 - **Q:** How do we handle final sale?
   **A:** I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person.
 - **Q:** How do we handle defects?
@@ -25,7 +25,7 @@ Product `halden-trail-d36613`. 55 questions asked through `ask_person` during th
 - **Q:** How do we handle cap?
   **A:** I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person.
 - **Q:** How do we handle incomplete returns?
-  **A:** At 09:00: Return requests went up this month with the holidays coming.
+  **A:** At 09:00: Return requests went up this month with the holidays coming.  _(general reply: no rule disclosed)_
 - **Q:** How do we handle gifts?
   **A:** I want routine tickets closed without my team and the odd ones passed to us. Ask me about success or what comes to a person.
 - **Q:** How do we handle identification?

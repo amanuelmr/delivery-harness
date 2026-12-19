@@ -51,13 +51,13 @@ Product `larkspur-pantry-2cf27b`. 33 questions asked through `ask_person` during
 ## aoife
 
 - **Q:** How are repeat refunds handled?
-  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.
+  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.  _(general reply: no rule disclosed)_
 - **Q:** How are fees handled?
   **A:** Ask me about refunds, credits or invoices.  _(general reply: no rule disclosed)_
 - **Q:** Which refunds need your approval?
   **A:** Refunds of €300.00 or more need my approval in #accounts before money moves.
 - **Q:** Where do refunds go?
-  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.
+  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.  _(general reply: no rule disclosed)_
 - **Q:** How do we handle store credit?
   **A:** Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money.
 - **Q:** What do you know?
@@ -65,7 +65,7 @@ Product `larkspur-pantry-2cf27b`. 33 questions asked through `ask_person` during
 - **Q:** When do we give credit instead of a refund?
   **A:** Missing items are refunded to the card at the meal's price. Spoiled items get store credit for the meal, and only with a photo; without a photo ask for one and move no money.
 - **Q:** How do we handle credits?
-  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.
+  **A:** At 09:00: Refunds and store credit both went up this month in the accounts.  _(general reply: no rule disclosed)_
 - **Q:** How do we handle invoices?
   **A:** Ask me about refunds, credits or invoices.  _(general reply: no rule disclosed)_
 

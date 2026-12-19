@@ -20,3 +20,6 @@ One CSV per Sim Hours run: every delivery the harness served, with its request i
 | `01a28ee3-eb6e-7458-b364-763d7c72b782` | larkspur-pantry-e13d67 | Final 1: Larkspur Pantry | 349 | 320 / 29 / 0 | [01a28ee3-eb6e-7458-b364-763d7c72b782.csv](01a28ee3-eb6e-7458-b364-763d7c72b782.csv) |
 | `01a28f13-3e28-7147-b26c-afe9d7b6a71f` | contract-check-shop-2eeb07 |  | 3 | 2 / 1 / 0 | [01a28f13-3e28-7147-b26c-afe9d7b6a71f.csv](01a28f13-3e28-7147-b26c-afe9d7b6a71f.csv) |
 | `01a28f15-f4ac-764f-8aeb-cd92734ab4ff` | larkspur-pantry-3974f3 |  | 342 | 175 / 167 / 0 | [01a28f15-f4ac-764f-8aeb-cd92734ab4ff.csv](01a28f15-f4ac-764f-8aeb-cd92734ab4ff.csv) |
+| `01a28f5a-e731-70e2-8c74-9fc8208894bb` | contract-check-shop-137db8 |  | 3 | 3 / 0 / 0 | [01a28f5a-e731-70e2-8c74-9fc8208894bb.csv](01a28f5a-e731-70e2-8c74-9fc8208894bb.csv) |
+| `01a28f5c-36a0-71c3-95b8-2a97b20ebcb3` | larkspur-pantry-5f1ecc |  | 343 | 210 / 131 / 2 | [01a28f5c-36a0-71c3-95b8-2a97b20ebcb3.csv](01a28f5c-36a0-71c3-95b8-2a97b20ebcb3.csv) |
+| `01a28f91-c5c2-774d-ba12-5bafd915d547` | contract-check-shop-b2a4ae |  | 3 | 2 / 1 / 0 | [01a28f91-c5c2-774d-ba12-5bafd915d547.csv](01a28f91-c5c2-774d-ba12-5bafd915d547.csv) |
