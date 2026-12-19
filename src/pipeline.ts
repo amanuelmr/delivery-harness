@@ -20,6 +20,7 @@ import { log } from './log.ts';
 import { getOrder, updateOrder, setPipeline, type OrderRow, type World as OrderWorld } from './orders.ts';
 import { registerVersion, waitHealthy, switchLive, getProduct, getVersion, checkHealth, waitDrained, markStopped, listVersions } from './versions.ts';
 import { McpWorld, withRetry } from '../engine/world.ts';
+import { githubApp, githubAppConfig, type GithubApp } from './github-app.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -151,8 +152,25 @@ export function stopAll(): void {
 // copy of that commit (data/releases/<product_id>/<version>), so a later release never changes
 // the files of a version that is still serving.
 
-const GIT_ID = ['-c', 'user.name=trp2-harness', '-c', 'user.email=harness@trp2.invalid', '-c', 'commit.gpgsign=false'];
-const git = (cwd: string, ...args: string[]) => execFileSync('git', [...GIT_ID, ...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+// Product repo commits are made, and pushed, as the harness's GitHub App when one is configured
+// (its bot user), otherwise under a local harness name. Never as a person.
+const gitIdentity = { name: 'trp2-harness', email: 'harness@trp2.invalid' };
+const GIT_ID = () => ['-c', `user.name=${gitIdentity.name}`, '-c', `user.email=${gitIdentity.email}`, '-c', 'commit.gpgsign=false'];
+const git = (cwd: string, ...args: string[]) => execFileSync('git', [...GIT_ID(), ...args], { cwd, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+
+const appCfg = githubAppConfig();
+const app: GithubApp | null = appCfg ? githubApp(appCfg) : null;
+
+/** At startup: take the GitHub App's bot identity for product commits. A failure is logged, not fatal. */
+export async function initProductGit(): Promise<void> {
+  if (!app) return void log('github_app.off', { reason: 'GITHUB_APP_ID or GITHUB_PRODUCTS_REPO not set' });
+  try {
+    Object.assign(gitIdentity, await app.identity());
+    log('github_app.ready', { repo: app.repoUrl, committer: gitIdentity.name });
+  } catch (e) {
+    log('github_app.failed', { error: redactUrl((e as Error).message) });
+  }
+}
 
 function buildProductRepo(productId: string, t: Template, version: string, policy: string, orderId: string): { sha: string; runDir: string } {
   const repo = join(config.dataDir, 'repos', productId);
@@ -207,26 +225,67 @@ export const redactUrl = (text: string): string => text.replace(/(\b[a-z][a-z0-9
  * Push a release to the git remote, so every release's commit can be found there. Asynchronous (traffic keeps
  * flowing), never prompts, and a failure is logged and reported, not fatal: the release itself still goes live.
  */
-export function pushRelease(productId: string, version: string): Promise<{ pushed: boolean; url?: string; error?: string }> {
+type Remote = { url: string; branch: string; tagPrefix: string; shown: string };
+
+/** Where this product's releases go: a remote given by the platform wins; otherwise the harness's GitHub App. */
+async function resolveRemote(productId: string): Promise<Remote | null> {
   const r = remoteFor(config.gitRemote, productId);
-  if (!r) return Promise.resolve({ pushed: false });
+  if (r) return { ...r, shown: redactUrl(r.url) };
+  if (!app) return null;
+  return { url: await app.pushUrl(), branch: productId, tagPrefix: `${productId}/`, shown: `${app.repoUrl}/tree/${productId}` };
+}
+
+function gitPush(repo: string, remote: Remote, refs: string[]): Promise<string | null> {
+  return new Promise((done) => {
+    execFile('git', [...GIT_ID(), 'push', '-q', '-f', remote.url, ...refs], {
+      cwd: repo, timeout: 60_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    }, (err, _out, stderr) => done(err ? redactUrl(`${err.message} ${stderr}`).slice(0, 500) : null));
+  });
+}
+
+export async function pushRelease(productId: string, version: string): Promise<{ pushed: boolean; url?: string; error?: string }> {
+  let remote: Remote | null;
+  try {
+    remote = await resolveRemote(productId);
+  } catch (e) {
+    const error = redactUrl((e as Error).message);
+    log('release.push_failed', { product_id: productId, version, error });
+    return { pushed: false, url: app?.repoUrl, error };
+  }
+  if (!remote) return { pushed: false };
   const repo = join(config.dataDir, 'repos', productId);
-  const tag = `${r.tagPrefix}v${version}`;
-  const url = redactUrl(r.url);
+  const tag = `${remote.tagPrefix}v${version}`;
+  const url = remote.shown;
   try {
     git(repo, 'tag', '-f', tag);
   } catch (e) {
-    return Promise.resolve({ pushed: false, url, error: redactUrl((e as Error).message) });
+    return { pushed: false, url, error: redactUrl((e as Error).message) };
   }
-  return new Promise((done) => {
-    execFile('git', [...GIT_ID, 'push', '-q', r.url, `HEAD:refs/heads/${r.branch}`, `refs/tags/${tag}`], {
-      cwd: repo, timeout: 60_000, env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
-    }, (err, _out, stderr) => {
-      const result = err ? { pushed: false, url, error: redactUrl(`${err.message} ${stderr}`).slice(0, 500) } : { pushed: true, url };
-      log(err ? 'release.push_failed' : 'release.pushed', { product_id: productId, version, branch: r.branch, tag, ...result });
-      done(result);
-    });
-  });
+  const error = await gitPush(repo, remote, [`HEAD:refs/heads/${remote.branch}`, `refs/tags/${tag}`]);
+  const result = error ? { pushed: false, url, error } : { pushed: true, url };
+  log(error ? 'release.push_failed' : 'release.pushed', { product_id: productId, version, branch: remote.branch, tag, ...result });
+  return result;
+}
+
+/**
+ * Push a product repo's whole history, with a tag on every release commit ("Release <version> ..."). For products
+ * released before a remote was set up, and safe to repeat.
+ */
+export async function pushProductHistory(productId: string): Promise<{ pushed: boolean; url?: string; tags: string[]; error?: string }> {
+  const repo = join(config.dataDir, 'repos', productId);
+  const remote = await resolveRemote(productId);
+  if (!remote) return { pushed: false, tags: [], error: 'no remote and no GitHub App configured' };
+  const tags: string[] = [];
+  for (const line of git(repo, 'log', '--format=%H %s').split('\n')) {
+    const m = /^(\w+) Release (\d+\.\d+\.\d+)\b/.exec(line);
+    if (!m) continue;
+    const tag = `${remote.tagPrefix}v${m[2]}`;
+    git(repo, 'tag', '-f', tag, m[1]);
+    tags.push(tag);
+  }
+  const error = await gitPush(repo, remote, [`HEAD:refs/heads/${remote.branch}`, ...tags.map((t) => `refs/tags/${t}`)]);
+  log(error ? 'release.push_failed' : 'release.pushed', { product_id: productId, history: true, tags, url: remote.shown, ...(error ? { error } : {}) });
+  return error ? { pushed: false, url: remote.shown, tags, error } : { pushed: true, url: remote.shown, tags };
 }
 
 const dirOf = (entry: string) => entry.split('/').slice(0, -1).join('/');

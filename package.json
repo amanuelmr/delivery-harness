@@ -14,6 +14,7 @@
     "smoke": "node scripts/smoke.ts",
     "test": "node --test test/*.test.ts",
     "e2e": "node scripts/e2e.ts",
+    "push-products": "node --env-file-if-exists=.env scripts/push-products.ts",
     "app:halden": "node --env-file-if-exists=.env products/halden-trail/main.ts"
   },
   "dependencies": {

@@ -14,7 +14,7 @@ import { config } from './config.ts';
 import { verifyWebhook } from './auth.ts';
 import { callTool } from './tools.ts';
 import { handleWorldWebhook, worldOf } from './webhooks.ts';
-import { bootPipeline, stopAll } from './pipeline.ts';
+import { bootPipeline, stopAll, initProductGit } from './pipeline.ts';
 import { startRelay } from './relay.ts';
 import { registerVersion, waitHealthy, switchLive, listVersions, ensureProduct, inflightCount } from './versions.ts';
 import { db } from './db.ts';
@@ -202,6 +202,7 @@ admin.listen(config.adminPort, '127.0.0.1', () => {
 
 bootPipeline().catch((e) => log('pipeline.boot_error', { error: e instanceof Error ? e.message : String(e) }));
 if (config.relayKey) startRelay();
+void initProductGit();
 
 // App versions are child processes: stop them with the front door.
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
