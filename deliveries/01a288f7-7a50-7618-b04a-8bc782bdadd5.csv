@@ -1,0 +1,4 @@
+request_id,product_id,kind,served_by_version,status,virtual_now,received_at,answered_at,latency_ms,calls
+"CK-1","contract-check-shop-c2b394","ticket.created","1.0.0","handled","2026-01-05T09:01:30Z","2026-12-18T11:44:25.295Z","2026-12-18T11:44:28.605Z","3310","2"
+"schedule-1","contract-check-shop-c2b394","schedule.daily_summary","1.1.0","handled","2026-01-05T09:04:00Z","2026-12-18T11:45:35.197Z","2026-12-18T11:45:35.200Z","4","1"
+"CK-2","contract-check-shop-c2b394","ticket.created","1.1.0","handled","2026-01-05T09:04:00Z","2026-12-18T11:45:35.199Z","2026-12-18T11:45:40.710Z","5511","1"

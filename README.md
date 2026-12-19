@@ -2,7 +2,9 @@
 
 A verified delivery harness for Sim Hours (TRP2 Week 2). It serves the **Factory contract v1** front door. It takes an order, asks the client's people what they need, builds and releases the app, serves live traffic, and ships a change order without stopping traffic.
 
-Results on Sim Hours: Factory contract check 100. Halden Trail returns desk 53, 91, 94, then 100 on the fourth run.
+Results on Sim Hours (`results/simhours-runs.md`): Factory contract check 100. Halden Trail 53, 91, 94, then 100 (submitted). Larkspur Pantry, Friday's client: 57, 92, then 98 (best run); one run lost its order and one fell to 87 during a Sim Hours outage.
+
+Records: [DESIGN.md](DESIGN.md), [RELEASES.md](RELEASES.md), [RESULTS.md](RESULTS.md), [CLAIMS.md](CLAIMS.md), [ledger/](ledger), [conversations/](conversations), [deliveries/](deliveries), [results/](results). Rebuild them with `node scripts/records.ts && python3 scripts/results-tables.py`.
 
 ## How a request moves
 
@@ -30,6 +32,7 @@ npm start               # front door on :8080, admin API on 127.0.0.1:8081
 ```
 
 - **Relay (no public address).** Register an endpoint in Sim Hours (My agents → Endpoints, contract factory, transport Relay), put the key in `SIMHOURS_RELAY_KEY`, start the harness and press Check health.
+- **GitHub App (product repositories).** Create a GitHub App with Administration, Contents and Issues (read & write), install it on an organization, save its private key as `data/github-app.pem`, and set `GITHUB_APP_ID` and `GITHUB_PRODUCTS_ORG`. The harness then creates a repository per product there, opens an issue per order and pushes each release as the App's bot. `npm run push-products` does this for products built earlier.
 - **HTTPS.** Expose port 8080, register `https://<host>/mcp`, and set `SIMHOURS_SIGNING_SECRET` and `PUBLIC_URL`.
 - **Local testing without a secret.** Set `ALLOW_UNSIGNED=1`.
 
@@ -54,7 +57,7 @@ E2E_TRANSPORT=relay npm run e2e   # the same over a fake relay
 
 ## Coding harnesses and models
 
-- **Products.** Products are built from templates in this repository: `products/halden-trail` (the refund desk) and `products/generic-desk` (hands every ticket to a person, for unknown clients). No coding agent writes product code during a run. `describe` reports `HARNESS_CODING_HARNESSES` and `HARNESS_MODELS` from the environment.
+- **Products.** Products are built from templates in this repository: `products/halden-trail` (the refund desk), `products/larkspur-pantry` (the meal-box desk) and `products/generic-desk` (hands every ticket to a person, for unknown clients). No coding agent writes product code during a run. `describe` reports `HARNESS_CODING_HARNESSES` and `HARNESS_MODELS` from the environment.
 - **Models.** A model only reads the ticket: what the customer asks for, which item and why. Amounts and decisions never come from a model.
   - Main: `qwen/qwen4-35b-a3b` on NVIDIA, with thinking off.
   - Optional second provider: `LLM2_*`.
@@ -73,13 +76,16 @@ E2E_TRANSPORT=relay npm run e2e   # the same over a fake relay
 | `src/traffic.ts` | delivery dedupe and routing to the live version |
 | `src/versions.ts` | version registry, health checks, blue-green switch, drain |
 | `src/db.ts` | SQLite store (`node:sqlite`) |
+| `src/github-app.ts` | the harness's GitHub identity: App JWT, installation token, product repository and issue creation |
 | `engine/` | app runtime: world client (envelope, retries, status mapping), exactly-once effects, approvals, model extraction |
 | `products/halden-trail/` | refund desk: `rules.ts` (policy as pure code), `policy.v1/v2.json`, `extract.ts`, `adapter.ts`, `reply.ts`, `MOLD.md` |
+| `products/larkspur-pantry/` | meal-box desk: `rules.ts`, `policy.v1/v2.json`, `adapter.ts`, `reply.ts`, `index.ts`, `MOLD.md` |
 | `test/` | unit tests; the build gate runs these before a version goes live |
-| `scripts/` | smoke, end-to-end and model evaluation |
+| `scripts/` | smoke, end-to-end, model evaluation, `records.ts` (exports the records), `push-products.ts` |
 
 ## Credits
 
 - **Libraries:** `@modelcontextprotocol/sdk` (MCP server and client), `express` and `zod`.
 - **Contract:** the Factory contract and the Standard Webhooks signature scheme follow the Sim Hours documentation.
+- **Coding agent:** the code was written with Claude Code (Anthropic) as a pair: I directed, reviewed and ran it; see CLAIMS.md, gap 1.
 - **Everything else is my own code:** `src/`, `engine/`, `products/`, `test/`, `scripts/` and the `Dockerfile`.

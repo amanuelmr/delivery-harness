@@ -1,0 +1,1155 @@
+{
+  "generated_from": [
+    "data/harness.sqlite",
+    "data/harness.log",
+    "data/orders/*/gate.log",
+    "data/orders/*/discovery.json",
+    "data/products/*/*.log"
+  ],
+  "orders": [
+    {
+      "order_id": "check-order-1",
+      "run_id": "01a27d01-2bf4-73fd-b0bd-dfb5b6e579d8",
+      "product_id": "contract-check-shop-25b47a",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-16T03:59:19.097Z",
+      "live_at": "2026-12-16T03:59:20.821Z",
+      "received_to_live_ms": 1724,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 789,
+        "report": null
+      },
+      "gate": {
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "duration_ms": 529
+      },
+      "questions": 0,
+      "version": "1.0.0",
+      "commit": "475738be798fc08826802da221a952123ce2bdcc"
+    },
+    {
+      "order_id": "check-change-1",
+      "run_id": "01a27d01-2bf4-73fd-b0bd-dfb5b6e579d8",
+      "product_id": "contract-check-shop-25b47a",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-16T03:59:31.066Z",
+      "live_at": "2026-12-16T03:59:32.208Z",
+      "received_to_live_ms": 1142,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 257,
+        "report": null
+      },
+      "gate": {
+        "tests": 3,
+        "pass": 3,
+        "fail": 0,
+        "duration_ms": 667
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "9e1c258535b106a1cf4889dd88a95c5bfe9393d5"
+    },
+    {
+      "order_id": "check-order-1",
+      "run_id": "01a27d1a-04ed-7087-89c5-79ce1c1a0411",
+      "product_id": "contract-check-shop-633ba0",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-16T04:26:27.760Z",
+      "live_at": "2026-12-16T04:26:28.462Z",
+      "received_to_live_ms": 702,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 258,
+        "report": null
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 270
+      },
+      "questions": 0,
+      "version": "1.0.0",
+      "commit": "6c39023e764960d3020db204fa1f8cb7b786964a"
+    },
+    {
+      "order_id": "check-change-1",
+      "run_id": "01a27d1a-04ed-7087-89c5-79ce1c1a0411",
+      "product_id": "contract-check-shop-633ba0",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-16T04:26:39.740Z",
+      "live_at": "2026-12-16T04:26:40.419Z",
+      "received_to_live_ms": 679,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 259,
+        "report": null
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 242
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "708e27fc68d844de4e864330d2c90a538b99ab67"
+    },
+    {
+      "order_id": "halden-order-1",
+      "run_id": "01a27d58-c0cb-7013-80ba-c79f7a03bfe6",
+      "product_id": "halden-trail-cb0c35",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-16T05:34:58.873Z",
+      "live_at": "2026-12-16T05:34:59.710Z",
+      "received_to_live_ms": 837,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 510,
+        "report": null
+      },
+      "gate": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "duration_ms": 132
+      },
+      "questions": 0,
+      "version": "1.0.0",
+      "commit": "f3dfabe2fb7ed182f9049c6d9c8f0cdac047fe4c"
+    },
+    {
+      "order_id": "halden-change-1",
+      "run_id": "01a27d58-c0cb-7013-80ba-c79f7a03bfe6",
+      "product_id": "halden-trail-cb0c35",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-16T05:38:56.560Z",
+      "live_at": "2026-12-16T05:38:57.292Z",
+      "received_to_live_ms": 732,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 514,
+        "report": null
+      },
+      "gate": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "duration_ms": 76
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "fa8c282c04f2ca47460473a7ff09872b79816d14"
+    },
+    {
+      "order_id": "halden-order-1",
+      "run_id": "01a27d7c-79f9-71e5-b97a-b609e4443124",
+      "product_id": "halden-trail-746fe7",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-16T06:14:00.153Z",
+      "live_at": "2026-12-16T06:14:01.015Z",
+      "received_to_live_ms": 862,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 521,
+        "report": null
+      },
+      "gate": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "duration_ms": 106
+      },
+      "questions": 23,
+      "version": "1.0.0",
+      "commit": "91095b9c28691d995628c270f2db3f4c652cdb81"
+    },
+    {
+      "order_id": "halden-change-1",
+      "run_id": "01a27d7c-79f9-71e5-b97a-b609e4443124",
+      "product_id": "halden-trail-746fe7",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-16T06:18:05.855Z",
+      "live_at": "2026-12-16T06:18:06.634Z",
+      "received_to_live_ms": 779,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 524,
+        "report": null
+      },
+      "gate": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "duration_ms": 79
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "d4379c4f50eb062ec4d2813e0ee783d3ca082d06"
+    },
+    {
+      "order_id": "halden-order-1",
+      "run_id": "01a27db9-283c-7460-add9-488e6d44804b",
+      "product_id": "halden-trail-6dea75",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-16T07:20:17.948Z",
+      "live_at": "2026-12-16T07:20:18.776Z",
+      "received_to_live_ms": 828,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 513,
+        "report": null
+      },
+      "gate": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "duration_ms": 76
+      },
+      "questions": 39,
+      "version": "1.0.0",
+      "commit": "f839fbfae8bb9beff0508b13348a5bc106b5a43f"
+    },
+    {
+      "order_id": "halden-change-1",
+      "run_id": "01a27db9-283c-7460-add9-488e6d44804b",
+      "product_id": "halden-trail-6dea75",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-16T07:24:28.527Z",
+      "live_at": "2026-12-16T07:24:29.294Z",
+      "received_to_live_ms": 767,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 515,
+        "report": null
+      },
+      "gate": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "duration_ms": 76
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "d5d8d94e1e66c74e1f82972dbf87b9b2de7f7546"
+    },
+    {
+      "order_id": "halden-order-1",
+      "run_id": "01a27e07-80fb-7144-bb69-5c0ccb2c83a4",
+      "product_id": "halden-trail-d36613",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-16T08:46:12.820Z",
+      "live_at": "2026-12-16T08:46:13.586Z",
+      "received_to_live_ms": 766,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 514,
+        "report": null
+      },
+      "gate": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "duration_ms": 71
+      },
+      "questions": 55,
+      "version": "1.0.0",
+      "commit": "a7112e07c239b22ba9bf0574df0c4f8d775d2364"
+    },
+    {
+      "order_id": "halden-change-1",
+      "run_id": "01a27e07-80fb-7144-bb69-5c0ccb2c83a4",
+      "product_id": "halden-trail-d36613",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-16T08:56:12.931Z",
+      "live_at": "2026-12-16T08:56:14.026Z",
+      "received_to_live_ms": 1095,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 765,
+        "report": null
+      },
+      "gate": {
+        "tests": 25,
+        "pass": 25,
+        "fail": 0,
+        "duration_ms": 98
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "f816c07b20f72dbc58c4c1465091b2dbdc6187d9"
+    },
+    {
+      "order_id": "check-order-1",
+      "run_id": "01a288f7-7a50-7618-b04a-8bc782bdadd5",
+      "product_id": "contract-check-shop-c2b394",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-18T11:44:10.376Z",
+      "live_at": "2026-12-18T11:44:11.187Z",
+      "received_to_live_ms": 811,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 256,
+        "report": null
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 277
+      },
+      "questions": 2,
+      "version": "1.0.0",
+      "commit": "af565f10569a09588861c366d97591c1df151da6"
+    },
+    {
+      "order_id": "check-change-1",
+      "run_id": "01a288f7-7a50-7618-b04a-8bc782bdadd5",
+      "product_id": "contract-check-shop-c2b394",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-18T11:45:17.036Z",
+      "live_at": "2026-12-18T11:45:17.627Z",
+      "received_to_live_ms": 591,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": null,
+        "build": null,
+        "gate": null,
+        "deploy": 255,
+        "report": null
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 183
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "27be6611f4d26a381b8aaa8492cb1509aedad699"
+    },
+    {
+      "order_id": "check-order-1",
+      "run_id": "01a28e61-3eb5-7231-9898-53f8a53eeacd",
+      "product_id": "contract-check-shop-f60361",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-19T12:57:48.087Z",
+      "live_at": "2026-12-19T12:57:48.806Z",
+      "received_to_live_ms": 719,
+      "reported_at": "2026-12-19T12:57:53.359Z",
+      "received_to_reported_ms": 5272,
+      "stage_ms": {
+        "discover": 11,
+        "build": 148,
+        "gate": 303,
+        "deploy": 257,
+        "report": 4553
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 265
+      },
+      "questions": 2,
+      "version": "1.0.0",
+      "commit": "3399a3c290a54a9e49521df661bbe82473ad0fe5"
+    },
+    {
+      "order_id": "check-change-1",
+      "run_id": "01a28e61-3eb5-7231-9898-53f8a53eeacd",
+      "product_id": "contract-check-shop-f60361",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-19T12:58:02.499Z",
+      "live_at": "2026-12-19T12:58:03.079Z",
+      "received_to_live_ms": 580,
+      "reported_at": "2026-12-19T12:58:04.181Z",
+      "received_to_reported_ms": 1682,
+      "stage_ms": {
+        "discover": 6,
+        "build": 110,
+        "gate": 205,
+        "deploy": 259,
+        "report": 1102
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 175
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "f1873e515fb71d0cca556ffbfea96c95dd4c85ec"
+    },
+    {
+      "order_id": "larkspur-order-1",
+      "run_id": "01a28e63-e6a4-766e-96fe-da5534cff137",
+      "product_id": "larkspur-pantry-40a4b6",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-19T13:00:43.172Z",
+      "live_at": "2026-12-19T13:00:43.815Z",
+      "received_to_live_ms": 643,
+      "reported_at": "2026-12-19T13:01:31.045Z",
+      "received_to_reported_ms": 47873,
+      "stage_ms": {
+        "discover": 8,
+        "build": 135,
+        "gate": 241,
+        "deploy": 259,
+        "report": 47230
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 210
+      },
+      "questions": 29,
+      "version": "1.0.0",
+      "commit": "8fa14750e25199a9fa247aa810823b7d728b7e36"
+    },
+    {
+      "order_id": "larkspur-change-1",
+      "run_id": "01a28e63-e6a4-766e-96fe-da5534cff137",
+      "product_id": "larkspur-pantry-40a4b6",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-19T13:18:13.790Z",
+      "live_at": "2026-12-19T13:18:14.492Z",
+      "received_to_live_ms": 702,
+      "reported_at": "2026-12-19T13:18:24.530Z",
+      "received_to_reported_ms": 10740,
+      "stage_ms": {
+        "discover": 11,
+        "build": 118,
+        "gate": 314,
+        "deploy": 259,
+        "report": 10038
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 219
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "56bb287507d8c65f8de35b37427a5f446fa40330"
+    },
+    {
+      "order_id": "larkspur-order-1",
+      "run_id": "01a28e9a-831c-75f0-8a0b-7d3a789f300d",
+      "product_id": "larkspur-pantry-2cf27b",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-19T14:00:27.140Z",
+      "live_at": "2026-12-19T14:00:28.757Z",
+      "received_to_live_ms": 1617,
+      "reported_at": "2026-12-19T14:02:42.016Z",
+      "received_to_reported_ms": 134876,
+      "stage_ms": {
+        "discover": 9,
+        "build": 153,
+        "gate": 1189,
+        "deploy": 266,
+        "report": 133259
+      },
+      "gate": {
+        "tests": 28,
+        "pass": 28,
+        "fail": 0,
+        "duration_ms": 1155
+      },
+      "questions": 33,
+      "version": "1.0.0",
+      "commit": "d96fb53cabc096612f58f2d0b93629e2ce3e20a5"
+    },
+    {
+      "order_id": "larkspur-change-1",
+      "run_id": "01a28e9a-831c-75f0-8a0b-7d3a789f300d",
+      "product_id": "larkspur-pantry-2cf27b",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-19T14:19:29.068Z",
+      "live_at": "2026-12-19T14:19:30.610Z",
+      "received_to_live_ms": 1542,
+      "reported_at": "2026-12-19T14:19:30.890Z",
+      "received_to_reported_ms": 1822,
+      "stage_ms": {
+        "discover": 7,
+        "build": 124,
+        "gate": 1148,
+        "deploy": 263,
+        "report": 280
+      },
+      "gate": {
+        "tests": 31,
+        "pass": 31,
+        "fail": 0,
+        "duration_ms": 1114
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "252d83457cc524caac513efa36467f5bee1f91e9"
+    },
+    {
+      "order_id": "check-order-1",
+      "run_id": "01a28ee1-9cf5-76b0-9a85-e931bd7abda8",
+      "product_id": "contract-check-shop-982bd8",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-19T15:18:02.449Z",
+      "live_at": "2026-12-19T15:18:03.057Z",
+      "received_to_live_ms": 608,
+      "reported_at": "2026-12-19T15:18:08.844Z",
+      "received_to_reported_ms": 6395,
+      "stage_ms": {
+        "discover": 11,
+        "build": 126,
+        "gate": 210,
+        "deploy": 261,
+        "report": 5787
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 181
+      },
+      "questions": 2,
+      "version": "1.0.0",
+      "commit": "876f9ac43369774f1c5de376eafbaa14023360d1"
+    },
+    {
+      "order_id": "check-change-1",
+      "run_id": "01a28ee1-9cf5-76b0-9a85-e931bd7abda8",
+      "product_id": "contract-check-shop-982bd8",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-19T15:18:18.673Z",
+      "live_at": "2026-12-19T15:18:19.227Z",
+      "received_to_live_ms": 554,
+      "reported_at": "2026-12-19T15:18:19.999Z",
+      "received_to_reported_ms": 1326,
+      "stage_ms": {
+        "discover": 7,
+        "build": 98,
+        "gate": 191,
+        "deploy": 258,
+        "report": 772
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 163
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "a295ce9636b868307fcbb160de497cb26635024b"
+    },
+    {
+      "order_id": "larkspur-order-1",
+      "run_id": "01a28ee3-eb6e-7458-b364-763d7c72b782",
+      "product_id": "larkspur-pantry-e13d67",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-19T15:20:32.171Z",
+      "live_at": "2026-12-19T15:20:38.317Z",
+      "received_to_live_ms": 6146,
+      "reported_at": "2026-12-19T15:23:28.045Z",
+      "received_to_reported_ms": 175874,
+      "stage_ms": {
+        "discover": 9,
+        "build": 124,
+        "gate": 5753,
+        "deploy": 260,
+        "report": 169728
+      },
+      "gate": {
+        "tests": 36,
+        "pass": 36,
+        "fail": 0,
+        "duration_ms": 5719
+      },
+      "questions": 36,
+      "version": "1.0.0",
+      "commit": "448275978934cec521f035c46bb088f681741547"
+    },
+    {
+      "order_id": "larkspur-change-1",
+      "run_id": "01a28ee3-eb6e-7458-b364-763d7c72b782",
+      "product_id": "larkspur-pantry-e13d67",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-19T15:40:12.948Z",
+      "live_at": "2026-12-19T15:40:19.147Z",
+      "received_to_live_ms": 6199,
+      "reported_at": "2026-12-19T15:40:20.684Z",
+      "received_to_reported_ms": 7736,
+      "stage_ms": {
+        "discover": 7,
+        "build": 125,
+        "gate": 5807,
+        "deploy": 260,
+        "report": 1537
+      },
+      "gate": {
+        "tests": 36,
+        "pass": 36,
+        "fail": 0,
+        "duration_ms": 5767
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "e631170714a3162ad85891c24cc0e3ea6da10e21"
+    },
+    {
+      "order_id": "check-order-1",
+      "run_id": "01a28f13-3e28-7147-b26c-afe9d7b6a71f",
+      "product_id": "contract-check-shop-2eeb07",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-19T16:12:14.481Z",
+      "live_at": "2026-12-19T16:12:15.151Z",
+      "received_to_live_ms": 670,
+      "reported_at": "2026-12-19T16:12:26.142Z",
+      "received_to_reported_ms": 11661,
+      "stage_ms": {
+        "discover": 12,
+        "build": 159,
+        "gate": 242,
+        "deploy": 257,
+        "report": 10991
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 202
+      },
+      "questions": 2,
+      "version": "1.0.0",
+      "commit": "4022d6e40f75dd0851a5afcfe59385eca24de8c6"
+    },
+    {
+      "order_id": "check-change-1",
+      "run_id": "01a28f13-3e28-7147-b26c-afe9d7b6a71f",
+      "product_id": "contract-check-shop-2eeb07",
+      "kind": "change",
+      "final_state": "live",
+      "received_at": "2026-12-19T16:12:35.835Z",
+      "live_at": "2026-12-19T16:12:36.417Z",
+      "received_to_live_ms": 582,
+      "reported_at": "2026-12-19T16:12:38.038Z",
+      "received_to_reported_ms": 2203,
+      "stage_ms": {
+        "discover": 7,
+        "build": 108,
+        "gate": 205,
+        "deploy": 262,
+        "report": 1621
+      },
+      "gate": {
+        "tests": 4,
+        "pass": 4,
+        "fail": 0,
+        "duration_ms": 174
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "a3913b83333ebcbe059ce1f6c796f34a919a4aa2"
+    },
+    {
+      "order_id": "larkspur-order-1",
+      "run_id": "01a28f15-f4ac-764f-8aeb-cd92734ab4ff",
+      "product_id": "larkspur-pantry-3974f3",
+      "kind": "new_product",
+      "final_state": "live",
+      "received_at": "2026-12-19T16:15:14.234Z",
+      "live_at": "2026-12-19T16:15:20.488Z",
+      "received_to_live_ms": 6254,
+      "reported_at": "2026-12-19T16:16:33.009Z",
+      "received_to_reported_ms": 78775,
+      "stage_ms": {
+        "discover": 12,
+        "build": 163,
+        "gate": 5803,
+        "deploy": 276,
+        "report": 72521
+      },
+      "gate": {
+        "tests": 36,
+        "pass": 36,
+        "fail": 0,
+        "duration_ms": 5766
+      },
+      "questions": 46,
+      "version": "1.0.0",
+      "commit": "37b185b4f819c45a2f13c7cf649843141f0b4b38"
+    },
+    {
+      "order_id": "larkspur-change-1",
+      "run_id": "01a28f15-f4ac-764f-8aeb-cd92734ab4ff",
+      "product_id": "larkspur-pantry-3974f3",
+      "kind": "change",
+      "final_state": "failed",
+      "received_at": "2026-12-19T16:36:22.726Z",
+      "live_at": "2026-12-19T16:36:28.948Z",
+      "received_to_live_ms": 6222,
+      "reported_at": null,
+      "received_to_reported_ms": null,
+      "stage_ms": {
+        "discover": 6,
+        "build": 139,
+        "gate": 5812,
+        "deploy": 265,
+        "report": null
+      },
+      "gate": {
+        "tests": 36,
+        "pass": 36,
+        "fail": 0,
+        "duration_ms": 5762
+      },
+      "questions": 0,
+      "version": "1.1.0",
+      "commit": "dcc198541a8dd88bf183fdedab37eef95161a00b"
+    }
+  ],
+  "runs": [
+    {
+      "run_id": "01a27d01-2bf4-73fd-b0bd-dfb5b6e579d8",
+      "products": [
+        "contract-check-shop-25b47a"
+      ],
+      "submitted": null,
+      "deliveries": 3,
+      "handled": 0,
+      "deferred": 2,
+      "rejected": 1,
+      "repeated_calls": 1,
+      "by_version": {
+        "1.0.0": 1,
+        "1.1.0": 2
+      },
+      "latency_ms": {
+        "p50": 2671,
+        "p95": 3712,
+        "max": 3712,
+        "mean": 2130
+      },
+      "file": "deliveries/01a27d01-2bf4-73fd-b0bd-dfb5b6e579d8.csv"
+    },
+    {
+      "run_id": "01a27d1a-04ed-7087-89c5-79ce1c1a0411",
+      "products": [
+        "contract-check-shop-633ba0"
+      ],
+      "submitted": null,
+      "deliveries": 3,
+      "handled": 3,
+      "deferred": 0,
+      "rejected": 0,
+      "repeated_calls": 1,
+      "by_version": {
+        "1.0.0": 1,
+        "1.1.0": 2
+      },
+      "latency_ms": {
+        "p50": 2884,
+        "p95": 3074,
+        "max": 3074,
+        "mean": 1988
+      },
+      "file": "deliveries/01a27d1a-04ed-7087-89c5-79ce1c1a0411.csv"
+    },
+    {
+      "run_id": "01a27d58-c0cb-7013-80ba-c79f7a03bfe6",
+      "products": [
+        "halden-trail-cb0c35"
+      ],
+      "submitted": null,
+      "deliveries": 51,
+      "handled": 50,
+      "deferred": 1,
+      "rejected": 0,
+      "repeated_calls": 0,
+      "by_version": {
+        "1.0.0": 24,
+        "1.1.0": 27
+      },
+      "latency_ms": {
+        "p50": 1834,
+        "p95": 3156,
+        "max": 4500,
+        "mean": 1741
+      },
+      "file": "deliveries/01a27d58-c0cb-7013-80ba-c79f7a03bfe6.csv"
+    },
+    {
+      "run_id": "01a27d7c-79f9-71e5-b97a-b609e4443124",
+      "products": [
+        "halden-trail-746fe7"
+      ],
+      "submitted": null,
+      "deliveries": 72,
+      "handled": 67,
+      "deferred": 5,
+      "rejected": 0,
+      "repeated_calls": 1,
+      "by_version": {
+        "1.0.0": 35,
+        "1.1.0": 37
+      },
+      "latency_ms": {
+        "p50": 3130,
+        "p95": 6028,
+        "max": 9463,
+        "mean": 2669
+      },
+      "file": "deliveries/01a27d7c-79f9-71e5-b97a-b609e4443124.csv"
+    },
+    {
+      "run_id": "01a27db9-283c-7460-add9-488e6d44804b",
+      "products": [
+        "halden-trail-6dea75"
+      ],
+      "submitted": null,
+      "deliveries": 72,
+      "handled": 67,
+      "deferred": 5,
+      "rejected": 0,
+      "repeated_calls": 1,
+      "by_version": {
+        "1.0.0": 35,
+        "1.1.0": 37
+      },
+      "latency_ms": {
+        "p50": 3766,
+        "p95": 6764,
+        "max": 20832,
+        "mean": 3072
+      },
+      "file": "deliveries/01a27db9-283c-7460-add9-488e6d44804b.csv"
+    },
+    {
+      "run_id": "01a27e07-80fb-7144-bb69-5c0ccb2c83a4",
+      "products": [
+        "halden-trail-d36613"
+      ],
+      "submitted": "Interim: Halden Trail",
+      "deliveries": 72,
+      "handled": 67,
+      "deferred": 5,
+      "rejected": 0,
+      "repeated_calls": 3,
+      "by_version": {
+        "1.0.0": 35,
+        "1.1.0": 37
+      },
+      "latency_ms": {
+        "p50": 8945,
+        "p95": 31954,
+        "max": 39864,
+        "mean": 11202
+      },
+      "file": "deliveries/01a27e07-80fb-7144-bb69-5c0ccb2c83a4.csv"
+    },
+    {
+      "run_id": "01a288f7-7a50-7618-b04a-8bc782bdadd5",
+      "products": [
+        "contract-check-shop-c2b394"
+      ],
+      "submitted": null,
+      "deliveries": 3,
+      "handled": 3,
+      "deferred": 0,
+      "rejected": 0,
+      "repeated_calls": 1,
+      "by_version": {
+        "1.0.0": 1,
+        "1.1.0": 2
+      },
+      "latency_ms": {
+        "p50": 3310,
+        "p95": 5511,
+        "max": 5511,
+        "mean": 2942
+      },
+      "file": "deliveries/01a288f7-7a50-7618-b04a-8bc782bdadd5.csv"
+    },
+    {
+      "run_id": "01a28e61-3eb5-7231-9898-53f8a53eeacd",
+      "products": [
+        "contract-check-shop-f60361"
+      ],
+      "submitted": null,
+      "deliveries": 3,
+      "handled": 3,
+      "deferred": 0,
+      "rejected": 0,
+      "repeated_calls": 0,
+      "by_version": {
+        "1.0.0": 1,
+        "1.1.0": 2
+      },
+      "latency_ms": {
+        "p50": 2683,
+        "p95": 4165,
+        "max": 4165,
+        "mean": 2285
+      },
+      "file": "deliveries/01a28e61-3eb5-7231-9898-53f8a53eeacd.csv"
+    },
+    {
+      "run_id": "01a28e63-e6a4-766e-96fe-da5534cff137",
+      "products": [
+        "larkspur-pantry-40a4b6"
+      ],
+      "submitted": null,
+      "deliveries": 311,
+      "handled": 311,
+      "deferred": 0,
+      "rejected": 0,
+      "repeated_calls": 0,
+      "by_version": {
+        "1.0.0": 141,
+        "1.1.0": 170
+      },
+      "latency_ms": {
+        "p50": 1835,
+        "p95": 3193,
+        "max": 9793,
+        "mean": 1834
+      },
+      "file": "deliveries/01a28e63-e6a4-766e-96fe-da5534cff137.csv"
+    },
+    {
+      "run_id": "01a28e9a-831c-75f0-8a0b-7d3a789f300d",
+      "products": [
+        "larkspur-pantry-2cf27b"
+      ],
+      "submitted": null,
+      "deliveries": 346,
+      "handled": 331,
+      "deferred": 3,
+      "rejected": 0,
+      "repeated_calls": 0,
+      "by_version": {
+        "1.0.0": 160,
+        "1.1.0": 174,
+        "none": 12
+      },
+      "latency_ms": {
+        "p50": 1812,
+        "p95": 8113,
+        "max": 42546,
+        "mean": 2656
+      },
+      "file": "deliveries/01a28e9a-831c-75f0-8a0b-7d3a789f300d.csv"
+    },
+    {
+      "run_id": "01a28ee1-9cf5-76b0-9a85-e931bd7abda8",
+      "products": [
+        "contract-check-shop-982bd8"
+      ],
+      "submitted": null,
+      "deliveries": 3,
+      "handled": 3,
+      "deferred": 0,
+      "rejected": 0,
+      "repeated_calls": 0,
+      "by_version": {
+        "1.0.0": 1,
+        "1.1.0": 2
+      },
+      "latency_ms": {
+        "p50": 3407,
+        "p95": 3562,
+        "max": 3562,
+        "mean": 2325
+      },
+      "file": "deliveries/01a28ee1-9cf5-76b0-9a85-e931bd7abda8.csv"
+    },
+    {
+      "run_id": "01a28ee3-eb6e-7458-b364-763d7c72b782",
+      "products": [
+        "larkspur-pantry-e13d67"
+      ],
+      "submitted": "Final 1: Larkspur Pantry",
+      "deliveries": 349,
+      "handled": 320,
+      "deferred": 29,
+      "rejected": 0,
+      "repeated_calls": 2,
+      "by_version": {
+        "1.0.0": 163,
+        "1.1.0": 186
+      },
+      "latency_ms": {
+        "p50": 2212,
+        "p95": 15007,
+        "max": 15012,
+        "mean": 3490
+      },
+      "file": "deliveries/01a28ee3-eb6e-7458-b364-763d7c72b782.csv"
+    },
+    {
+      "run_id": "01a28f13-3e28-7147-b26c-afe9d7b6a71f",
+      "products": [
+        "contract-check-shop-2eeb07"
+      ],
+      "submitted": null,
+      "deliveries": 3,
+      "handled": 2,
+      "deferred": 1,
+      "rejected": 0,
+      "repeated_calls": 0,
+      "by_version": {
+        "1.0.0": 1,
+        "1.1.0": 2
+      },
+      "latency_ms": {
+        "p50": 5841,
+        "p95": 15018,
+        "max": 15018,
+        "mean": 6956
+      },
+      "file": "deliveries/01a28f13-3e28-7147-b26c-afe9d7b6a71f.csv"
+    },
+    {
+      "run_id": "01a28f15-f4ac-764f-8aeb-cd92734ab4ff",
+      "products": [
+        "larkspur-pantry-3974f3"
+      ],
+      "submitted": null,
+      "deliveries": 342,
+      "handled": 175,
+      "deferred": 167,
+      "rejected": 0,
+      "repeated_calls": 7,
+      "by_version": {
+        "1.0.0": 160,
+        "1.1.0": 182
+      },
+      "latency_ms": {
+        "p50": 10206,
+        "p95": 15011,
+        "max": 15015,
+        "mean": 8724
+      },
+      "file": "deliveries/01a28f15-f4ac-764f-8aeb-cd92734ab4ff.csv"
+    }
+  ],
+  "models": [
+    {
+      "product_id": "halden-trail-6dea75",
+      "model": "qwen/qwen4-35b-a3b",
+      "calls": 39,
+      "prompt_tokens": 15600,
+      "completion_tokens": 4075,
+      "mean_ms": 1914,
+      "cost_usd": 0,
+      "cost_basis": "NVIDIA free endpoint (build.nvidia.com), no charge",
+      "source": "data/products/halden-trail-6dea75/*.log (event llm.call)"
+    },
+    {
+      "product_id": "halden-trail-746fe7",
+      "model": "qwen/qwen4-35b-a3b",
+      "calls": 39,
+      "prompt_tokens": 15580,
+      "completion_tokens": 4082,
+      "mean_ms": 1916,
+      "cost_usd": 0,
+      "cost_basis": "NVIDIA free endpoint (build.nvidia.com), no charge",
+      "source": "data/products/halden-trail-746fe7/*.log (event llm.call)"
+    },
+    {
+      "product_id": "halden-trail-d36613",
+      "model": "qwen/qwen4-35b-a3b",
+      "calls": 39,
+      "prompt_tokens": 15600,
+      "completion_tokens": 4078,
+      "mean_ms": 1873,
+      "cost_usd": 0,
+      "cost_basis": "NVIDIA free endpoint (build.nvidia.com), no charge",
+      "source": "data/products/halden-trail-d36613/*.log (event llm.call)"
+    }
+  ]
+}

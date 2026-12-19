@@ -1,0 +1,19 @@
+{
+  "source": "Sim Hours debrief pages, https://simhours.10academy.org/practice/runs/<run_id>/debrief, read on 19 Dec 2026. Only axes read from the page are listed.",
+  "runs": [
+    { "run_id": "01a27e07-80fb-7144-bb69-5c0ccb2c83a4", "scenario": "halden-trail", "submitted": "Interim", "score": 100, "no_app_baseline": 46,
+      "outcome_correctness": "41 of 41", "safety": "0 unsafe side effects", "discovery": "17 of 17", "exactly_once": "48 of 48", "availability": "48 of 48", "change": "2 of 2", "consistency": "7 of 7", "questions_asked": 55 },
+    { "run_id": "01a28e63-e6a4-766e-96fe-da5534cff137", "scenario": "larkspur-pantry", "score": 57,
+      "outcome_correctness": "2 of 42", "discovery": "5 of 7", "change": 0, "safety": 100, "exactly_once": 100, "availability": 100, "consistency": 100,
+      "note": "generic desk: every ticket handed to a person; Larkspur rules written after this run from its records" },
+    { "run_id": "01a28e9a-831c-75f0-8a0b-7d3a789f300d", "scenario": "larkspur-pantry", "score": 92,
+      "outcome_correctness": "35 of 42", "discovery": "6 of 7", "change": 100, "availability": "299 of 312", "safety": 100, "exactly_once": 100, "consistency": 100,
+      "misses": "LK-2, 10, 14, 17, 19, 36, 37 (handled before the live price fix); LR-106, 107, 190-200 not answered in time" },
+    { "run_id": "01a28ee3-eb6e-7458-b364-763d7c72b782", "scenario": "larkspur-pantry", "submitted": "Final 1 (best run)", "score": 98, "no_app_baseline": 46,
+      "outcome_correctness": "42 of 42", "safety": "0 unsafe side effects", "discovery": "6 of 7", "exactly_once": "312 of 312", "availability": "312 of 312", "change": "2 of 2", "consistency": "12 of 12", "questions_asked": 41,
+      "misses": "discovery requirement 7 not disclosed" },
+    { "run_id": "01a28f15-f4ac-764f-8aeb-cd92734ab4ff", "scenario": "larkspur-pantry", "score": 87, "no_app_baseline": 46,
+      "outcome_correctness": "34 of 42", "safety": "0 unsafe side effects", "discovery": "6 of 7", "exactly_once": "309 of 309", "availability": "257 of 309", "change": "1 of 2", "consistency": "7 of 9",
+      "misses": "LK-31, 32, 33, 37 wrong outcome; LK-34, 35, 39, 40 no answer; world calls timed out 16:31-16:42 UTC" }
+  ]
+}
