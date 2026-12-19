@@ -163,16 +163,39 @@ const app: GithubApp | null = appCfg ? githubApp(appCfg) : null;
 
 /** At startup: take the GitHub App's bot identity for product commits. A failure is logged, not fatal. */
 export async function initProductGit(): Promise<void> {
-  if (!app) return void log('github_app.off', { reason: 'GITHUB_APP_ID or GITHUB_PRODUCTS_REPO not set' });
+  if (!app) return void log('github_app.off', { reason: 'GITHUB_APP_ID or GITHUB_PRODUCTS_ORG not set' });
   try {
     Object.assign(gitIdentity, await app.identity());
-    log('github_app.ready', { repo: app.repoUrl, committer: gitIdentity.name });
+    log('github_app.ready', { org: app.org, committer: gitIdentity.name });
   } catch (e) {
     log('github_app.failed', { error: redactUrl((e as Error).message) });
   }
 }
 
-function buildProductRepo(productId: string, t: Template, version: string, policy: string, orderId: string): { sha: string; runDir: string } {
+/**
+ * The product's home under the harness's own identity: create its repository (first order) and open an issue for
+ * this order, so the release commit can name it. Best effort: without GitHub the build still goes ahead.
+ */
+export async function openOrderIssue(order: { order_id: string; run_id: string; kind: string; product_id: string; client_name?: string | null; request_text: string }): Promise<{ number: number; url: string } | null> {
+  if (!app) return null;
+  try {
+    const client = order.client_name ?? order.product_id;
+    const repo = await app.ensureRepo(order.product_id, `${client}: built and released by the delivery harness`);
+    const what = order.kind === 'change' ? 'Change order' : 'New product';
+    const issue = await app.ensureIssue(
+      order.product_id,
+      `${what} ${order.order_id.split('@')[0]} (Sim Hours run ${order.run_id})`,
+      `${what} for ${client}, placed through Sim Hours run \`${order.run_id}\`, order \`${order.order_id.split('@')[0]}\`.\n\n> ${order.request_text.slice(0, 3000).replace(/\n/g, '\n> ')}\n\nThe release commit for this order names this issue.`,
+    );
+    log('github_app.issue', { product_id: order.product_id, repo_created: repo.created, issue: issue.number, issue_created: issue.created });
+    return issue;
+  } catch (e) {
+    log('github_app.issue_failed', { product_id: order.product_id, error: redactUrl((e as Error).message) });
+    return null;
+  }
+}
+
+function buildProductRepo(productId: string, t: Template, version: string, policy: string, orderId: string, runId = '', issue: { number: number } | null = null): { sha: string; runDir: string } {
   const repo = join(config.dataDir, 'repos', productId);
   if (!existsSync(join(repo, '.git'))) {
     mkdirSync(repo, { recursive: true });
@@ -199,7 +222,9 @@ function buildProductRepo(productId: string, t: Template, version: string, polic
   );
   git(repo, 'add', '-A');
   const dirty = git(repo, 'status', '--porcelain');
-  if (dirty) git(repo, 'commit', '-q', '-m', `Release ${version} with policy v${policy} for order ${orderId}`);
+  // The commit names its issue and the Sim Hours run that made it.
+  const subject = `Release ${version} with policy v${policy} for order ${orderId.split('@')[0]}${issue ? ` (#${issue.number})` : ''}`;
+  if (dirty) git(repo, 'commit', '-q', '-m', subject, ...(runId ? ['-m', `Run: ${runId}${issue ? `\nIssue: #${issue.number}` : ''}`] : []));
   const sha = git(repo, 'rev-parse', 'HEAD');
 
   const runDir = join(config.dataDir, 'releases', productId, version);
@@ -232,7 +257,9 @@ async function resolveRemote(productId: string): Promise<Remote | null> {
   const r = remoteFor(config.gitRemote, productId);
   if (r) return { ...r, shown: redactUrl(r.url) };
   if (!app) return null;
-  return { url: await app.pushUrl(), branch: productId, tagPrefix: `${productId}/`, shown: `${app.repoUrl}/tree/${productId}` };
+  // One repository per product, created by the harness: main plus a tag per version.
+  await app.ensureRepo(productId, `${productId}: built and released by the delivery harness`);
+  return { url: await app.pushUrl(productId), branch: 'main', tagPrefix: '', shown: app.repoUrl(productId) };
 }
 
 function gitPush(repo: string, remote: Remote, refs: string[]): Promise<string | null> {
@@ -250,7 +277,7 @@ export async function pushRelease(productId: string, version: string): Promise<{
   } catch (e) {
     const error = redactUrl((e as Error).message);
     log('release.push_failed', { product_id: productId, version, error });
-    return { pushed: false, url: app?.repoUrl, error };
+    return { pushed: false, url: app?.repoUrl(productId), error };
   }
   if (!remote) return { pushed: false };
   const repo = join(config.dataDir, 'repos', productId);
@@ -650,7 +677,8 @@ async function runOrderNow(order: OrderRow): Promise<void> {
   updateOrder(order.order_id, { state: 'building', stage: 'template, policy, product repo commit' });
   const policy = policyFor(order, t);
   const version = versionFor(order);
-  const { sha, runDir } = buildProductRepo(order.product_id, t, version, policy, order.order_id);
+  const issue = await openOrderIssue(order);
+  const { sha, runDir } = buildProductRepo(order.product_id, t, version, policy, order.order_id, order.run_id, issue);
 
   updateOrder(order.order_id, { state: 'testing', stage: `gate: ${t.gate.join(', ')}` });
   const gate = await runGate(t.gate);

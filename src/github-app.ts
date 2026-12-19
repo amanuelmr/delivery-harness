@@ -1,11 +1,13 @@
-// The harness's own GitHub identity: a GitHub App installed on the products repository.
-// Each product release is pushed there as the App (branch per product, a tag per version), never as a person.
+// The harness's own GitHub identity: a GitHub App installed on an organization. The harness creates one
+// repository per product there, opens an issue per order, and pushes each release as the App's bot user,
+// never as a person. (An App can create repositories only in an organization, not in a personal account.)
 //
 // Environment:
 //   GITHUB_APP_ID                 the App's numeric id (App settings page)
 //   GITHUB_APP_PRIVATE_KEY_PATH   the App's private key file (.pem); default ./data/github-app.pem; never logged
-//   GITHUB_APP_INSTALLATION_ID    optional: found from the repository owner when left out
-//   GITHUB_PRODUCTS_REPO          owner/name of the repository the products are pushed to
+//   GITHUB_APP_INSTALLATION_ID    optional: found from the organization when left out
+//   GITHUB_PRODUCTS_ORG           the organization the product repositories are created in
+// App permissions: Administration (write, to create repositories), Contents (write), Issues (write), Metadata (read).
 
 import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -17,18 +19,18 @@ export interface GithubAppConfig {
   appId: string;
   keyPath: string;
   installationId?: string;
-  repo: string; // owner/name
+  org: string;
 }
 
 export function githubAppConfig(env: NodeJS.ProcessEnv = process.env): GithubAppConfig | null {
   const appId = env.GITHUB_APP_ID?.trim();
-  const repo = env.GITHUB_PRODUCTS_REPO?.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '');
-  if (!appId || !repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
+  const org = env.GITHUB_PRODUCTS_ORG?.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/+$/, '');
+  if (!appId || !org || !/^[\w.-]+$/.test(org)) return null;
   return {
     appId,
     keyPath: resolve(env.GITHUB_APP_PRIVATE_KEY_PATH ?? './data/github-app.pem'),
     installationId: env.GITHUB_APP_INSTALLATION_ID?.trim() || undefined,
-    repo,
+    org,
   };
 }
 
@@ -61,10 +63,15 @@ async function gh(f: Fetch, path: string, auth: string, init: RequestInit = {}):
 }
 
 export interface GithubApp {
+  org: string;
+  /** Public address of a product's repository (no credentials). */
+  repoUrl(product: string): string;
+  /** Create the product's repository in the organization if it does not exist yet. Safe to repeat. */
+  ensureRepo(product: string, description: string): Promise<{ created: boolean; url: string }>;
+  /** Open an issue, or return the open one with the same title. Safe to repeat. */
+  ensureIssue(product: string, title: string, body: string): Promise<{ number: number; url: string; created: boolean }>;
   /** A push URL with a fresh installation token in it. Never log it: pass it through redactUrl. */
-  pushUrl(): Promise<string>;
-  /** The public address of the products repository (no credentials). */
-  repoUrl: string;
+  pushUrl(product: string): Promise<string>;
   /** The commit identity of the App's bot user, e.g. my-app[bot] <123+my-app[bot]@users.noreply.github.com>. */
   identity(): Promise<{ name: string; email: string }>;
 }
@@ -73,7 +80,6 @@ export function githubApp(cfg: GithubAppConfig, f: Fetch = fetch, readKey = (p: 
   let cached: { token: string; until: number } | null = null;
   let installationId = cfg.installationId;
   let who: { name: string; email: string } | null = null;
-  const [owner, name] = cfg.repo.split('/');
 
   const jwt = () => {
     let pem: string;
@@ -89,29 +95,54 @@ export function githubApp(cfg: GithubAppConfig, f: Fetch = fetch, readKey = (p: 
     if (cached && Date.now() < cached.until) return cached.token;
     if (!installationId) {
       const all = (await gh(f, '/app/installations', jwt())) as any[];
-      const mine = all.find((i) => String(i.account?.login).toLowerCase() === owner.toLowerCase());
-      if (!mine) throw new Error(`the GitHub App is not installed on ${owner}`);
+      const mine = all.find((i) => String(i.account?.login).toLowerCase() === cfg.org.toLowerCase());
+      if (!mine) throw new Error(`the GitHub App is not installed on ${cfg.org}`);
       installationId = String(mine.id);
     }
-    const r = await gh(f, `/app/installations/${installationId}/access_tokens`, jwt(), {
-      method: 'POST',
-      body: JSON.stringify({ repositories: [name], permissions: { contents: 'write' } }),
-    });
+    const r = await gh(f, `/app/installations/${installationId}/access_tokens`, jwt(), { method: 'POST', body: '{}' });
     // Tokens last an hour; renew five minutes early.
     cached = { token: r.token, until: Date.parse(r.expires_at) - 5 * 60_000 };
     return r.token;
   }
+  const auth = async () => `token ${await token()}`;
+  const repoUrl = (product: string) => `https://github.com/${cfg.org}/${product}`;
+  const issueCache = new Map<string, { number: number; url: string; created: boolean }>();
 
   return {
-    repoUrl: `https://github.com/${cfg.repo}`,
-    async pushUrl() {
-      return `https://x-access-token:${await token()}@github.com/${cfg.repo}.git`;
+    org: cfg.org,
+    repoUrl,
+    async ensureRepo(product, description) {
+      try {
+        await gh(f, `/repos/${cfg.org}/${product}`, await auth());
+        return { created: false, url: repoUrl(product) };
+      } catch (e) {
+        if (!/: 404 /.test((e as Error).message)) throw e;
+      }
+      await gh(f, `/orgs/${cfg.org}/repos`, await auth(), {
+        method: 'POST',
+        body: JSON.stringify({ name: product, description: description.slice(0, 300), private: false, has_issues: true, auto_init: false }),
+      });
+      return { created: true, url: repoUrl(product) };
+    },
+    async ensureIssue(product, title, body) {
+      const key = `${product}\n${title}`;
+      const hit = issueCache.get(key);
+      if (hit) return { ...hit, created: false };
+      const open = (await gh(f, `/repos/${cfg.org}/${product}/issues?state=all&per_page=100`, await auth())) as any[];
+      const same = open.find((i) => i.title === title && !i.pull_request);
+      const issue = same ?? (await gh(f, `/repos/${cfg.org}/${product}/issues`, await auth(), { method: 'POST', body: JSON.stringify({ title, body }) }));
+      const r = { number: issue.number as number, url: issue.html_url as string, created: !same };
+      issueCache.set(key, r);
+      return r;
+    },
+    async pushUrl(product) {
+      return `https://x-access-token:${await token()}@github.com/${cfg.org}/${product}.git`;
     },
     async identity() {
       if (who) return who;
       const app = await gh(f, '/app', jwt());
       const bot = `${app.slug}[bot]`;
-      const user = await gh(f, `/users/${encodeURIComponent(bot)}`, `token ${await token()}`);
+      const user = await gh(f, `/users/${encodeURIComponent(bot)}`, await auth());
       who = { name: bot, email: `${user.id}+${bot}@users.noreply.github.com` };
       return who;
     },
