@@ -40,3 +40,11 @@ test('business errors such as out_of_stock are returned for the app to read', ()
 test('ok false is a non-retryable error unless it says unavailable', () => {
   assert.throws(() => unwrap('t', { ok: false, data: null, error: { code: 'invalid_args' }, grade: null }), (e: unknown) => e instanceof WorldError && !e.retryable);
 });
+
+test('a bare MCP error 0 or an internal "try again" error is retried; a business refusal is not', async () => {
+  const { isTransient } = await import('../engine/world.ts');
+  assert.ok(isTransient('helpdesk_get_ticket: MCP error 0: '));
+  assert.ok(isTransient('{"code":"internal","message":"the call failed; try again or ask an operator"}'));
+  assert.ok(!isTransient('{"code":"exceeds_remaining"}'));
+  assert.ok(!isTransient('{"code":"ticket_merged"}'));
+});

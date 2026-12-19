@@ -226,3 +226,17 @@ test('packing report: filed once for the week in the job', async () => {
   assert.equal(world.reports.length, 1);
   assert.equal(world.reports[0].week, '2026-W10');
 });
+
+test('world down for the whole delivery: answered deferred (not handed away), finished later by the job runner', async () => {
+  world.order('LKO-1', 5900);
+  world.fail503 = 1000;
+  const quick = createRuntime({ product, version: '1.0.0', world, store, llm: null, budgetMs: 1_500, jobBudgetMs: 10_000 });
+  const r = await quick.deliver(world.ticket('LK-1', 'LKO-1', 'A meal was missing from my box LKO-1, 12.50 please.'));
+  assert.equal(r.status, 'deferred');
+  assert.equal(world.tickets.get('LK-1')!.status, 'open', 'not handed to a person');
+  world.fail503 = 0;
+  store.db.prepare(`UPDATE jobs SET next_at = 0`).run();
+  await quick.runJobs();
+  assert.equal(world.orders.get('LKO-1')!.refunded, 1250, 'refunded once (failed attempts moved no money)');
+  assert.equal(world.tickets.get('LK-1')!.status, 'solved');
+});

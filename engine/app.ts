@@ -8,7 +8,7 @@
 import { createServer } from 'node:http';
 import { effects, type Effects } from './effects.ts';
 import { openStore, type Store } from './store.ts';
-import { McpWorld, NotYetError, withRetry, type World } from './world.ts';
+import { McpWorld, NotYetError, WorldError, withRetry, type World } from './world.ts';
 import { llmConfigFromEnv, type LlmConfig } from './llm.ts';
 import { log } from './log.ts';
 
@@ -81,6 +81,11 @@ export function createRuntime(opts: {
     } catch (e) {
       const err = e as Error;
       if (err instanceof NotYetError) throw err;
+      // A world outage is not a reason to give the ticket away: defer it and finish it properly later.
+      if (err instanceof WorldError && err.retryable) {
+        log('app.world_unavailable', { request_id: d.request_id, kind: d.kind, error: err.message.slice(0, 200) });
+        throw err;
+      }
       log('app.handler_error', { request_id: d.request_id, kind: d.kind, error: err.message, stack: err.stack?.split('\n').slice(0, 4).join(' | ') });
       if (product.fallback) {
         try {
@@ -100,7 +105,8 @@ export function createRuntime(opts: {
       try {
         return await run(d, opts.budgetMs);
       } catch (e) {
-        if (e instanceof NotYetError) {
+        // The world still failing after the handler and its fallback: accept and finish later, never a 500.
+        if (e instanceof NotYetError || (e instanceof WorldError && e.retryable)) {
           enqueue(d, e.message);
           log('app.deferred', { request_id: d.request_id, reason: e.message });
           return { status: 'deferred', summary: `Accepted; a service is unavailable, finishing later (${e.message.slice(0, 120)}).` };
@@ -119,7 +125,7 @@ export function createRuntime(opts: {
           store.db.prepare(`UPDATE jobs SET state = 'done', attempts = attempts + 1 WHERE request_id = ?`).run(j.request_id);
           log('app.job_done', { request_id: j.request_id, status: r.status, summary: r.summary });
         } catch (e) {
-          const retry = e instanceof NotYetError && j.attempts < 30;
+          const retry = (e instanceof NotYetError || (e instanceof WorldError && e.retryable)) && j.attempts < 30;
           store.db
             .prepare(`UPDATE jobs SET state = ?, attempts = attempts + 1, next_at = ?, last_error = ? WHERE request_id = ?`)
             .run(retry ? 'pending' : 'failed', Date.now() + Math.min(60_000, 5_000 * 2 ** j.attempts), (e as Error).message, j.request_id);
@@ -146,7 +152,9 @@ export function startApp(product: Product): void {
     world: new McpWorld(worldUrl, token, { aliases: product.toolAliases }),
     store: openStore(env.STATE_DB ?? './data/state.sqlite'),
     llm: llmConfigFromEnv(),
-    budgetMs: Number(env.DELIVERY_BUDGET_MS ?? 45_000),
+    // Well inside Sim Hours' answer window (a re-offered delivery may have under 30 s left): past this the
+    // app answers `deferred` and finishes in the background.
+    budgetMs: Number(env.DELIVERY_BUDGET_MS ?? 20_000),
   });
 
   let jobsBusy = false;

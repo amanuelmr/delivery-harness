@@ -23,7 +23,7 @@ export class WorldError extends Error {
 /** Raised when a step could not finish before the deadline; the app answers `deferred` and retries later. */
 export class NotYetError extends Error {}
 
-const TRANSIENT = /\b(408|425|429|500|502|503|504)\b|unavailable|timed? ?out|temporar|try again|ECONNRESET|ECONNREFUSED|fetch failed|socket hang up/i;
+const TRANSIENT = /\b(408|425|429|500|502|503|504)\b|unavailable|timed? ?out|temporar|try again|ECONNRESET|ECONNREFUSED|fetch failed|socket hang up|MCP error (0|-3200\d)\b|"code":"internal"/i;
 export const isTransient = (msg: string): boolean => TRANSIENT.test(msg);
 
 export function parseResult(tool: string, r: any): any {
@@ -194,7 +194,9 @@ export class McpWorld implements World {
     }
     const name = this.resolve(tool);
     try {
-      return parseResult(tool, await c.callTool({ name, arguments: this.fitArgs(name, args) }));
+      // A world call that hangs must not eat the whole delivery: give up after CALL_TIMEOUT_MS and retry
+      // (same idempotency key, so a change that did go through is not made twice).
+      return parseResult(tool, await c.callTool({ name, arguments: this.fitArgs(name, args) }, undefined, { timeout: CALL_TIMEOUT_MS }));
     } catch (e) {
       if (e instanceof WorldError) throw e;
       const msg = (e as Error).message ?? String(e);
@@ -203,6 +205,8 @@ export class McpWorld implements World {
     }
   }
 }
+
+const CALL_TIMEOUT_MS = Number(process.env.WORLD_CALL_TIMEOUT_MS ?? 10_000);
 
 /** Wraps a world with retry and backoff that never runs past `deadline` (epoch ms). */
 export function withRetry(world: World, deadline: () => number): World {
