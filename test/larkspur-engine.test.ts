@@ -19,6 +19,7 @@ class FakeLarkspur implements World {
   approvals = new Map<string, any>();
   reports: any[] = [];
   fail503 = 0; // next N payment changes answer 503
+  delayMs = 0; // every call takes this long (an overloaded world server)
   private seq = 0;
 
   ticket(id: string, order_id: string, text: string, customer = 'cust-1') {
@@ -33,6 +34,7 @@ class FakeLarkspur implements World {
   }
 
   async call(tool: string, args: any): Promise<any> {
+    if (this.delayMs) await new Promise((r) => setTimeout(r, this.delayMs));
     this.calls.push({ tool, args });
     const k = args.idempotency_key;
     if (k && this.keys.has(k)) return this.keys.get(k);
@@ -239,4 +241,63 @@ test('world down for the whole delivery: answered deferred (not handed away), fi
   await quick.runJobs();
   assert.equal(world.orders.get('LKO-1')!.refunded, 1250, 'refunded once (failed attempts moved no money)');
   assert.equal(world.tickets.get('LK-1')!.status, 'solved');
+});
+
+// Slow world (Sim Hours status 19 Dec: world calls taking ~20 s). Scaled down: calls take 150 ms, the app
+// answers after 300 ms. A ticket needs about 8 calls, so it cannot finish inside the answer window.
+const slowRuntime = () => createRuntime({ product, version: '1.0.0', world, store, llm: null, budgetMs: 10_000, jobBudgetMs: 10_000, answerMs: 300 });
+
+test('slow world: answered deferred on time, then finished in the background (refund once, reply, solved)', async () => {
+  world.order('LKO-1', 5900, 'cust-1', [{ item: 'chicken tagine', kind: 'meal', price: '12.50', qty: 1 }]);
+  world.delayMs = 150;
+  const slow = slowRuntime();
+  const t0 = Date.now();
+  const r = await slow.deliver(world.ticket('LK-1', 'LKO-1', 'One meal (the chicken tagine) was missing from my box LKO-1. 12.50 please.'));
+  assert.equal(r.status, 'deferred');
+  assert.ok(Date.now() - t0 < 600, `answered in ${Date.now() - t0} ms`);
+  await slow.settle();
+  assert.equal(world.orders.get('LKO-1')!.refunded, 1250);
+  const t = world.tickets.get('LK-1')!;
+  assert.equal(t.status, 'solved');
+  assert.equal(t.replies.length, 1);
+});
+
+test('slow world: a re-send while the first is still working joins it (same answer, no second refund)', async () => {
+  world.order('LKO-1', 5900);
+  world.delayMs = 150;
+  const slow = slowRuntime();
+  const d = world.ticket('LK-1', 'LKO-1', 'A meal was missing from my box LKO-1, 12.50 please.');
+  const [a, b] = await Promise.all([slow.deliver(d), slow.deliver({ ...d, request_id: 'again-LK-1' })]);
+  assert.equal(a.status, 'deferred');
+  assert.equal(b.status, 'deferred');
+  await slow.settle();
+  assert.equal(world.orders.get('LKO-1')!.refunded, 1250);
+  assert.equal(world.tickets.get('LK-1')!.replies.length, 1);
+  const later = await slow.deliver({ ...d, request_id: 'again-2-LK-1' });
+  assert.match(later.summary, /already handled/);
+  assert.equal(world.orders.get('LKO-1')!.refunded, 1250);
+});
+
+test('healthy world with the early answer switched on: normal handled answer, nothing deferred', async () => {
+  world.order('LKO-1', 5900);
+  const fast = slowRuntime();
+  const r = await fast.deliver(world.ticket('LK-1', 'LKO-1', 'A meal was missing from my box LKO-1, 12.50 please.'));
+  assert.equal(r.status, 'handled');
+  assert.equal(world.tickets.get('LK-1')!.status, 'solved');
+});
+
+test('slow world: an approval decision that arrives while slow is still applied once', async () => {
+  world.order('LKO-6', 18000, 'office-harbour', [{ item: 'office lunch', kind: 'meal', price: '9.50', qty: 16 }]);
+  world.delayMs = 150;
+  const slow = slowRuntime();
+  await slow.deliver(world.ticket('LK-6', 'LKO-6', 'Our office order LKO-6 was missing two lunches, 2 x 9.50.', 'office-harbour'));
+  await slow.settle();
+  const ap = [...world.approvals.values()][0];
+  assert.equal(ap.channel, 'office-orders');
+  const r1 = await slow.deliver(decided(ap.approval_id, 'approved'));
+  const r2 = await slow.deliver(decided(ap.approval_id, 'approved'));
+  await slow.settle();
+  assert.ok(['deferred', 'handled'].includes(r1.status) && ['deferred', 'handled'].includes(r2.status));
+  assert.equal(world.orders.get('LKO-6')!.refunded, 1900);
+  assert.equal(world.tickets.get('LK-6')!.status, 'solved');
 });

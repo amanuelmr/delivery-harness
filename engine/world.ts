@@ -206,7 +206,8 @@ export class McpWorld implements World {
   }
 }
 
-const CALL_TIMEOUT_MS = Number(process.env.WORLD_CALL_TIMEOUT_MS ?? 10_000);
+// Sim Hours world calls can take ~20 s when a server is overloaded: allow them to finish.
+const CALL_TIMEOUT_MS = Number(process.env.WORLD_CALL_TIMEOUT_MS ?? 45_000);
 
 /** Wraps a world with retry and backoff that never runs past `deadline` (epoch ms). */
 export function withRetry(world: World, deadline: () => number): World {

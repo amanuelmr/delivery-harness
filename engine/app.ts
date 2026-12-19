@@ -45,6 +45,8 @@ export interface Product {
 export interface Runtime {
   deliver(d: Delivery): Promise<Result>;
   runJobs(): Promise<number>;
+  /** Resolves when every delivery still working in the background has finished (tests, shutdown). */
+  settle(): Promise<void>;
   store: Store;
 }
 
@@ -56,6 +58,8 @@ export function createRuntime(opts: {
   llm: LlmConfig | null;
   budgetMs: number;
   jobBudgetMs?: number;
+  /** Answer `deferred` after this long and keep working in the background (slow world). Default: no early answer. */
+  answerMs?: number;
 }): Runtime {
   const { product, version, store, llm } = opts;
 
@@ -99,20 +103,57 @@ export function createRuntime(opts: {
     }
   }
 
+  async function work(d: Delivery): Promise<Result> {
+    try {
+      return await run(d, opts.budgetMs);
+    } catch (e) {
+      // The world still failing after the handler and its fallback: accept and finish later, never a 500.
+      if (e instanceof NotYetError || (e instanceof WorldError && e.retryable)) {
+        enqueue(d, e.message);
+        log('app.deferred', { request_id: d.request_id, reason: e.message });
+        return { status: 'deferred', summary: `Accepted; a service is unavailable, finishing later (${e.message.slice(0, 120)}).` };
+      }
+      throw e;
+    }
+  }
+
+  // Work still running per ticket (or per request when there is no ticket). A re-send of a ticket that is
+  // still being worked on joins that work instead of starting it again, so both get the same answer.
+  const inflight = new Map<string, Promise<Result>>();
+  const workKey = (d: Delivery) => (d.payload?.ticket_id ? `${d.kind}:ticket:${d.payload.ticket_id}` : `req:${d.request_id}`);
+  const STILL_WORKING: Result = { status: 'deferred', summary: 'Accepted; our services are slow right now, finishing in the background.' };
+
   return {
     store,
     async deliver(d) {
-      try {
-        return await run(d, opts.budgetMs);
-      } catch (e) {
-        // The world still failing after the handler and its fallback: accept and finish later, never a 500.
-        if (e instanceof NotYetError || (e instanceof WorldError && e.retryable)) {
-          enqueue(d, e.message);
-          log('app.deferred', { request_id: d.request_id, reason: e.message });
-          return { status: 'deferred', summary: `Accepted; a service is unavailable, finishing later (${e.message.slice(0, 120)}).` };
-        }
-        throw e;
+      const key = workKey(d);
+      let p = inflight.get(key);
+      if (p) log('app.joined_inflight', { request_id: d.request_id, key });
+      else {
+        p = work(d);
+        inflight.set(key, p);
+        void p.then(
+          (r) => {
+            inflight.delete(key);
+            log('app.work_done', { request_id: d.request_id, status: r.status, summary: r.summary.slice(0, 200) });
+          },
+          (e) => {
+            inflight.delete(key);
+            log('app.work_failed', { request_id: d.request_id, error: (e as Error).message });
+          },
+        );
       }
+      if (!opts.answerMs) return p;
+      // A slow world must not make us miss the answer window: answer `deferred` and keep working.
+      let timer: NodeJS.Timeout | undefined;
+      const early = new Promise<'early'>((ok) => (timer = setTimeout(() => ok('early'), opts.answerMs)));
+      const first = await Promise.race([p, early]).finally(() => clearTimeout(timer));
+      if (first !== 'early') return first;
+      log('app.answered_early', { request_id: d.request_id, after_ms: opts.answerMs });
+      return STILL_WORKING;
+    },
+    async settle() {
+      while (inflight.size) await Promise.allSettled([...inflight.values()]);
     },
     async runJobs() {
       const due = store.db
@@ -152,9 +193,12 @@ export function startApp(product: Product): void {
     world: new McpWorld(worldUrl, token, { aliases: product.toolAliases }),
     store: openStore(env.STATE_DB ?? './data/state.sqlite'),
     llm: llmConfigFromEnv(),
-    // Well inside Sim Hours' answer window (a re-offered delivery may have under 30 s left): past this the
-    // app answers `deferred` and finishes in the background.
-    budgetMs: Number(env.DELIVERY_BUDGET_MS ?? 20_000),
+    // How long a delivery keeps retrying a failing world before it is queued as a background job.
+    // World calls can take ~20 s each when Sim Hours is slow, so this is generous...
+    budgetMs: Number(env.DELIVERY_BUDGET_MS ?? 120_000),
+    // ...while the answer itself goes back within 15 s (`deferred` if the work is not done yet),
+    // well inside Sim Hours' answer window even for a re-offered delivery.
+    answerMs: Number(env.DELIVERY_ANSWER_MS ?? 15_000),
   });
 
   let jobsBusy = false;
