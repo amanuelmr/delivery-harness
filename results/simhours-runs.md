@@ -22,7 +22,7 @@ Copied from Sim Hours, My agents → Endpoints → trp2-harness (runs list), on 
 | factory-contract-check | 19 Dec 19:12 | 100 | 01a28f13-3e28-7147-b26c-afe9d7b6a71f | |
 | larkspur-pantry | 19 Dec 19:15 | 87 | 01a28f15-f4ac-764f-8aeb-cd92734ab4ff | world calls timed out 16:31–16:57 UTC |
 | factory-contract-check | 19 Dec 20:30 | 100 | 01a28f5a-e731-70e2-8c74-9fc8208894bb | after the outage, before Larkspur run 6 |
-| larkspur-pantry | 19 Dec 20:31 | score pending | 01a28f5c-36a0-71c3-95b8-2a97b20ebcb3 | world calls timed out again from about 17:51 UTC |
-| factory-contract-check | 19 Dec 21:30 | score pending | 01a28f91-c5c2-774d-ba12-5bafd915d547 | first run with the GitHub App live: repo, issues and bot commits made during the run |
+| larkspur-pantry | 19 Dec 20:31 | 94 | 01a28f5c-36a0-71c3-95b8-2a97b20ebcb3 | world calls timed out again from about 17:51 UTC |
+| factory-contract-check | 19 Dec 21:30 | 100 | 01a28f91-c5c2-774d-ba12-5bafd915d547 | first run with the GitHub App live: repo, issues and bot commits made during the run |
 
 Per-axis results read from the debrief pages are in `results/debriefs.json`.

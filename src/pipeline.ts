@@ -685,17 +685,25 @@ async function runOrderNow(order: OrderRow): Promise<void> {
   writeFileSync(join(dir, 'gate.log'), gate.output);
   if (!gate.ok) throw new Error(`gate failed; see orders/${order.order_id}/gate.log`);
 
-  // Push the gated release while the app starts; wait for it only before reporting the release.
-  const pushed = pushRelease(order.product_id, version);
+  // Push the gated release while the app starts. A change is reported live without waiting for the push
+  // (Sim Hours' window for it can be short); a new product's release waits for discovery anyway.
+  const pushed = pushRelease(order.product_id, version).then((push) => {
+    writeFileSync(join(dir, `push-${version}.json`), JSON.stringify(push, null, 2));
+    return push;
+  });
   const { previous } = await deployVersion(order, t, policy, version, sha, runDir);
-  const push = await pushed;
-  writeFileSync(join(dir, `push-${version}.json`), JSON.stringify(push, null, 2));
-  const repoUrl = push.url ?? (config.productRepoBaseUrl ? `${config.productRepoBaseUrl}/${order.product_id}` : /^https:\/\//.test(config.repoUrl) ? config.repoUrl : undefined);
+  const repoUrlOf = (push: { url?: string }) =>
+    push.url ?? (config.productRepoBaseUrl ? `${config.productRepoBaseUrl}/${order.product_id}` : /^https:\/\//.test(config.repoUrl) ? config.repoUrl : undefined);
+  let repoUrl: string | undefined;
 
   if (order.kind === 'change') {
     updateOrder(order.order_id, { state: 'deploying', stage: 'report_change_live' });
-    await factory.call('report_change_live', { order_id: order.order_id, version, commit_sha: sha });
+    // Its own connection: the change's discovery questions may hold the shared session (an answer took
+    // 20 s in run 01a28fb4), and the report must not queue behind them.
+    await factoryWorld(w).call('report_change_live', { order_id: order.order_id, version, commit_sha: sha });
+    repoUrl = repoUrlOf(await pushed);
   } else {
+    repoUrl = repoUrlOf(await pushed);
     await discovery;
     const release: Record<string, unknown> = {
       product_id: order.product_id,
