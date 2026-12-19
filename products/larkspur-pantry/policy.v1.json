@@ -1,0 +1,11 @@
+{
+  "version": "1",
+  "source": "Larkspur Pantry team answers (Declan, Aoife, Tomás), Sunday 18:00 build phase",
+  "refund_approval_from_cents": 30000,
+  "missing_approval_over_cents": null,
+  "approval_channel": "accounts",
+  "office_channel": "office-orders",
+  "office_customer_prefix": "office-",
+  "spoiled_with_photo": "credit",
+  "signature": "Larkspur Pantry customer care"
+}

@@ -68,6 +68,13 @@ const TEMPLATES: Template[] = [
     matches: (o) => /halden/i.test(`${o.client_name ?? ''} ${o.request_text}`),
   },
   {
+    id: 'larkspur-pantry',
+    entry: 'products/larkspur-pantry/main.ts',
+    gate: ['test/larkspur-rules.test.ts', 'test/larkspur-engine.test.ts'],
+    policies: policiesOf('products/larkspur-pantry'),
+    matches: (o) => /larkspur/i.test(`${o.client_name ?? ''} ${o.request_text}`),
+  },
+  {
     // Last: any client without its own template gets a safe app that hands tickets to a person.
     id: 'generic-desk',
     entry: 'products/generic-desk/main.ts',
@@ -158,6 +165,9 @@ function buildProductRepo(productId: string, t: Template, version: string, polic
     rmSync(join(repo, sub), { recursive: true, force: true });
     cpSync(join(ROOT, sub), join(repo, sub), { recursive: true });
   }
+  // The release's own gate tests go with it, so the product repo shows what was checked.
+  rmSync(join(repo, 'test'), { recursive: true, force: true });
+  for (const f of t.gate) cpSync(join(ROOT, f), join(repo, f), { recursive: true });
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
   writeFileSync(
     join(repo, 'package.json'),
@@ -259,17 +269,49 @@ export const worldCallable = (url: unknown): boolean =>
 // People answer from scripted facts: a question gets a fact when it names that fact's topic words, and only one
 // fact per question. So every question here is about one topic, in the words people use ("late returns",
 // "defects"), never a rule number or a list of topics.
-const ROLE_QUESTIONS: [RegExp, string[]][] = [
+const ROLE_QUESTIONS: [RegExp, string[], RegExp?][] = [
+  // An office account manager is not the person who approves refunds.
   [/financ|account|approv/i, [
     'Which refunds need your approval?',
     'How are fees handled?',
     'How are repeat refunds handled?',
     'Where do refunds go?',
-  ]],
+  ], /office|account.manager/i],
+  [/\baccounts\b/i, [
+    'When do we give credit instead of a refund?',
+    'How do we handle store credit?',
+  ], /office|account.manager/i],
   [/support|service|desk/i, [
     'How do we handle late returns?',
     'How are days counted for the return window?',
     'How should replies read?',
+  ]],
+  // Meal-box clients (Larkspur Pantry): customer care, kitchen and office accounts.
+  [/\bcare\b/i, [
+    'How do we handle missing items?',
+    'How do we handle spoiled items?',
+    'How do we handle duplicate tickets?',
+    'How do we handle refund requests?',
+    'How do we handle complaints?',
+    'How do we handle photos?',
+    'How do we handle cancellations?',
+    'How do we handle address changes?',
+    'How should replies read?',
+  ]],
+  [/kitchen|packing/i, [
+    'What is the cutoff for changes to a delivery?',
+    'How do we handle skips?',
+    'How do we handle pauses?',
+    'How do we handle meal swaps?',
+    'How do we handle allergens?',
+    'What goes in the packing report?',
+    'How do we handle the packing report?',
+    'How many meals go in a box?',
+  ]],
+  [/office|account.manager/i, [
+    'How do we handle office orders?',
+    'How do office invoices work?',
+    'How do we handle office cancellations?',
   ]],
   [/\bit\b|engineer|system|tech|platform/i, [
     'What errors should we expect?',
@@ -287,7 +329,7 @@ const KNOWS = 'What do you know?';
 export function questionsFor(person: any): string[] {
   const role = `${person?.role ?? ''} ${person?.display_name ?? ''} ${person?.title ?? ''}`;
   const suggested: string[] = (person?.suggested_questions ?? []).filter((q: unknown) => typeof q === 'string').slice(0, 3);
-  const byRole = ROLE_QUESTIONS.filter(([re]) => re.test(role)).flatMap(([, qs]) => qs);
+  const byRole = ROLE_QUESTIONS.filter(([re, , not]) => re.test(role) && !not?.test(role)).flatMap(([, qs]) => qs);
   return [...new Set([...suggested, ...(byRole.length ? byRole : GENERIC_QUESTIONS), KNOWS])].map((q) => q.slice(0, 500));
 }
 
@@ -327,7 +369,7 @@ export function followUps(people: any[], answers: Answered[], policyText = ''): 
   }
   const askedOf = (id: string, q: string) => answers.some((a) => a.persona_id === id && a.question?.toLowerCase() === q.toLowerCase());
   const ids = people.map((p) => String(p.id ?? p.persona_id ?? '')).filter(Boolean);
-  const isSupport = (id: string) => /support|service|desk/i.test(JSON.stringify(people.find((p) => String(p.id ?? p.persona_id) === id) ?? {}));
+  const isSupport = (id: string) => /support|service|desk|\bcare\b/i.test(JSON.stringify(people.find((p) => String(p.id ?? p.persona_id) === id) ?? {}));
   // Who to ask about rules, best first: most distinct rules explained, then the support lead, then everyone else.
   const order = [...ids].sort((x, y) => (perPerson.get(y)?.size ?? 0) - (perPerson.get(x)?.size ?? 0) || Number(isSupport(y)) - Number(isSupport(x)));
 
@@ -348,12 +390,18 @@ export function followUps(people: any[], answers: Answered[], policyText = ''): 
     if (!hint) continue;
     for (const raw of hint.split(/,|\bor\b|\band\b/i)) {
       const topic = raw.replace(/\b(and I'll|and I will|I'll|I will)\b.*$/i, '').replace(/\b(a specific one|any return rule)\b/i, '').trim();
-      if (topic.length < 3 || /^(it|them|that|this|the exact rule)$/i.test(topic)) continue;
+      if (topic.length < 3 || /^(it|them|that|this|the exact rule)$/i.test(topic) || /^anything\b/i.test(topic)) continue;
       const key = `${a.persona_id}|${topic.toLowerCase()}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      const already = answers.some((x) => x.persona_id === a.persona_id && x.question?.toLowerCase().includes(topic.toLowerCase()));
-      if (!already) out.push({ persona_id: a.persona_id, question: `What is your exact rule for ${topic}, with the numbers and any exceptions?`.slice(0, 500) });
+      // Already asked = a question to this person about how that topic is handled ("How are fees handled?"),
+      // not any question that happens to contain the word ("Which refunds need your approval?" is not about refunds in general).
+      const tl = topic.toLowerCase();
+      const same = new Set([`how do we handle ${tl}?`, `how are ${tl} handled?`, `how is ${tl} handled?`, `${tl}?`]);
+      const already = answers.some((x) => x.persona_id === a.persona_id && same.has((x.question ?? '').toLowerCase().trim()));
+      // One topic, in the person's own words: "what goes in a box" -> "What goes in a box?", "cutoffs" -> "How do we handle cutoffs?".
+      const question = /^(what|how|when|which|who|where|why)\b/i.test(topic) ? `${topic[0].toUpperCase()}${topic.slice(1)}?` : `How do we handle ${topic}?`;
+      if (!already) out.push({ persona_id: a.persona_id, question: question.slice(0, 500) });
     }
   }
   return out;
@@ -396,7 +444,7 @@ async function discover(order: OrderRow, factory: ReturnType<typeof factoryWorld
   const asks: { persona_id: string; question: string }[] = [];
   if (order.kind === 'change') {
     // A change order: confirm how it applies, with the person who owns the policy.
-    const owner = people.find((p) => /head|operations|owner/i.test(`${p.role ?? ''}`)) ?? people[0];
+    const owner = people.find((p) => /head|owner|lead/i.test(`${p.role ?? ''}`)) ?? people[0];
     if (owner) asks.push({ persona_id: String(owner.id ?? owner.persona_id), question: 'Does this change apply only to tickets opened after it, while tickets already open keep the old terms? Anything else that changes?' });
   } else {
     for (const p of people) for (const q of questionsFor(p)) asks.push({ persona_id: String(p.id ?? p.persona_id), question: q });
@@ -416,7 +464,7 @@ async function discover(order: OrderRow, factory: ReturnType<typeof factoryWorld
       }),
     );
   };
-  await askAll(asks.slice(0, 30));
+  await askAll(asks.slice(0, 36));
   if (order.kind !== 'change') {
     // People answer one topic per question and point at what else to ask; follow those leads in rounds, within
     // 55 questions (Sim Hours allows 60 per order).

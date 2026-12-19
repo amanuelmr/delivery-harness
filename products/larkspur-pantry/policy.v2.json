@@ -1,0 +1,11 @@
+{
+  "version": "2",
+  "source": "Change order from Róisín: missing-item refunds over €20 need Aoife's approval in #accounts; spoiled items with a photo are refunded to the card instead of credited",
+  "refund_approval_from_cents": 30000,
+  "missing_approval_over_cents": 2000,
+  "approval_channel": "accounts",
+  "office_channel": "office-orders",
+  "office_customer_prefix": "office-",
+  "spoiled_with_photo": "refund",
+  "signature": "Larkspur Pantry customer care"
+}
