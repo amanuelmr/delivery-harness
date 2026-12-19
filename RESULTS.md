@@ -17,6 +17,10 @@ Every run, including the failed ones, is listed in `results/simhours-runs.md`.
 - **Larkspur deliveries cost nothing in model spend:** the app uses no model.
 - **Halden deliveries** call `qwen/qwen4-35b-a3b` once per ticket to read it, on NVIDIA's free endpoint (no charge), so the money cost is 0; tokens are counted below. Sim Hours sent no model gateway in Week 2, so it did not measure cost.
 
+**Zero is a measurement, not a blank.** Each stage writes a ledger line with `model`, `tokens` and `cost_usd` (`ledger/*.jsonl`, written by `scripts/records.ts` from `data/harness.sqlite`); for Larkspur every line says none / 0 / 0 because no stage and no delivery calls a model. Halden is the comparison: one model call per ticket, with the tokens counted in the table below.
+
+**Measured time in the submitted run** (`deliveries/01a2900f-…csv`, 310 tickets): p50 1.8 s, p95 7.0 s, slowest 15.0 s; 10 tickets answered `deferred` at the 15 s mark and finished in the background, and all 312 graded cases were in time. In `01a28ee3`, under heavier Sim Hours slowness, p50 was 2.5 s, p95 15.0 s and 29 were deferred, also 312/312 in time.
+
 ## Time
 
 <!-- tables -->
@@ -97,6 +101,22 @@ Every run, including the failed ones, is listed in `results/simhours-runs.md`.
 | halden-trail-746fe7 | qwen/qwen4-35b-a3b | 39 | 15580 | 4082 | 1916 | 0 |
 | halden-trail-d36613 | qwen/qwen4-35b-a3b | 39 | 15600 | 4078 | 1873 | 0 |
 <!-- /tables -->
+
+## Reconciling counts with the debrief
+
+The Deliveries column above counts every delivery the app answered; the debrief counts graded cases. They reconcile like this for the submitted run `01a2900f` (from `deliveries/01a2900f-4412-7375-9ab7-731e3eaedbe5.csv`, column `kind`, and the debrief page):
+
+| Ours | Count | Debrief |
+|---|---|---|
+| `ticket.created` | 310 | |
+| `schedule.packing_report` (the weekly job) | 1 | |
+| orders: `submit_order` + the change order (`ledger/larkspur-pantry-3e6354.jsonl`) | 2 | |
+| **calls to our endpoint** | **313** | 313 `endpoint.called`, 313 `endpoint.answered` |
+| webhooks: 30 `refund.settled` + 8 `approval.decided` | 38 | 38 `hook.delivered` |
+| **rows in the deliveries CSV** (tickets + job + webhooks) | **349** | |
+| graded cases | | 312 (exactly once 312/312, in time 312/312) |
+
+So every call Sim Hours made is in our records. The debrief grades 312 of its 313 endpoint calls and does not name the one left out; we do not guess which. Run `01a28ee3` has the same breakdown, except that two `refund.settled` webhooks arrived twice (`calls` 2 in its CSV), which the app answered once each.
 
 ## Routing changes, with reason and measured effect
 

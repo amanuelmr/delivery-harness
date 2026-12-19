@@ -33,6 +33,21 @@ Each claim names the file that backs it. Scores come from Sim Hours and are copi
 9. **An approval asked during an outage was lost once, then fixed.** In run `01a28f5c` a `teamchat_request_approval` call timed out after Sim Hours had created the approval, so the app had not stored its id when the decision (`ap_4`) arrived, and it answered `rejected` (`larkspur.unknown_approval` in that run's product log). Since commit after `11c940e`, such a decision is kept and retried as a background job until the ticket's retry stores the approval (same idempotency key, same id); test "approval decision that arrives before the approval is stored" in `test/larkspur-engine.test.ts`.
 10. **The Docker image was never run by Sim Hours.** Final 2 (the sandbox run) was dropped; the `Dockerfile` builds for linux/amd64 but is untested in the sandbox.
 
+### Risk per gap
+
+| Gap | Likely impact on a client | Mitigation |
+|---|---|---|
+| 1. Hand-written molds and templates | A new client's rules need a coding session before the harness can build for them; the harness does not write new rule code itself. | Keep molds in `products/<client>/MOLD.md` with quotes, so the code session starts from recorded words; next step is generating the policy file from the mold. |
+| 2. No per-stage model routing | None on cost (0 today); a ticket type the patterns do not know goes to a person instead of being read by a model. | A Larkspur ticket the patterns cannot read gets `ask_details` (a reply asking what went wrong, no money) and box changes go to a person (`handoff`), never to a payout (`products/larkspur-pantry/rules.ts`); Halden already shows the model path per ticket. |
+| 3. No independent examiner or planted bugs | A rule written wrongly in both the code and its test passes the gate (see DESIGN.md, "One rule, its check, and what the check misses"). | Have someone other than the author write checks from MOLD.md quotes alone, and keep a planted-bug record of what the gate caught. |
+| 4. Most product repos created after their runs | Older runs cannot be traced from an issue to a bot commit; their commits are authored `trp2-harness`. | Every run from `01a2900f` on is traced live (issue, bot commit naming issue and run); older ids stay in RELEASES.md. |
+| 5. Discovery 6 of 7 | One client requirement is unknown, so some ticket type may be handled by a default instead of the client's wish. | Defaults never move money (gap 8); ask the client directly for the missing requirement before going live. |
+| 6. Run `01a28f15` scored 87 in an outage | Shows what a long upstream outage does: late answers, a change report refused. | Deliveries answer `deferred` at 15 s and retry in the background; change report on its own connection (`0d8d484`). |
+| 7. Coarse stage times before 19 Dec 12:55 UTC | Early time figures cannot be compared finely with later ones. | Later runs have per-stage times from `data/harness.log`; compare only those. |
+| 8. Defaults for box changes and allergens | A customer asking for a skip or with an allergy waits for a person. | Safe by design: no money and no box change without a person. |
+| 9. Approval lost during an outage (fixed) | One refund needing approval was left with the team instead of paid. | Fixed in `202ffd6`: early decisions are kept and applied once the approval is stored. |
+| 10. Docker image never run by Sim Hours | The sandbox setup is untested by the grader. | Every graded run used `npm start`, which runs `node src/server.ts`; the Dockerfile's `CMD` runs the same file. |
+
 ## Note to a client
 
 The app makes the routine money decisions in plain code from your written rules, and in our runs it never moved money against them and never paid twice, even when your systems were slow or down. Before trusting it with your desk you would want three things: the rules each decision applies, which are in the mold and readable without code; a check per rule that someone other than its author wrote; and a week of shadow running in which your team compares its decisions with theirs. Anything it was not told, such as box changes and allergen compensation here, it hands to a person rather than guess.

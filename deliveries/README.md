@@ -4,6 +4,8 @@ One CSV per Sim Hours run: every delivery the harness served, with its request i
 
 `latency_ms` is the time from the delivery reaching the front door to its answer. `calls` above 1 means Sim Hours sent the same request id again and got the first answer back.
 
+**Counting against the debrief.** A row is any delivery to the app, so the Deliveries column is larger than the debrief's case count. For the submitted run `01a2900f`: 349 rows = 310 `ticket.created` + 1 `schedule.packing_report` + 30 `refund.settled` + 8 `approval.decided`. The 38 webhooks match the debrief's 38 `hook.delivered`. The 310 tickets + 1 packing report + the run's 2 orders (`submit_order` and the change order, in `ledger/larkspur-pantry-3e6354.jsonl`) = 313, the debrief's 313 `endpoint.called` / `endpoint.answered`. The debrief grades 312 of them (exactly once 312/312, in time 312/312); it does not say which call it leaves out, so we do not claim to know. Same breakdown in run `01a28ee3` (two `refund.settled` webhooks were sent twice: `calls` 2). See RESULTS.md, "Reconciling counts with the debrief".
+
 | Run | Products | Submitted as | Deliveries | handled / deferred / rejected | File |
 |---|---|---|---|---|---|
 | `01a27d01-2bf4-73fd-b0bd-dfb5b6e579d8` | contract-check-shop-25b47a |  | 3 | 0 / 2 / 1 | [01a27d01-2bf4-73fd-b0bd-dfb5b6e579d8.csv](01a27d01-2bf4-73fd-b0bd-dfb5b6e579d8.csv) |
